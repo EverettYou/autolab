@@ -18,6 +18,17 @@ spec.loader.exec_module(mb)
 
 LAB = "2026-09-25-some-lab"
 
+# Minimal valid agent question (script requires **Options:** with ≥2 choices).
+BRIEF = """**What this is about:** choose the decoder family.
+
+**Options:**
+1. **A**: use family X.
+2. **B**: use family Y.
+
+**Suggested:** A.
+**Default if silent:** A.
+"""
+
 
 @pytest.fixture
 def root(tmp_path: Path) -> Path:
@@ -71,7 +82,7 @@ def stored_thread(root: Path, thread_id: str = "thread-001") -> dict:
 
 def open_question(root: Path, title: str = "Choose the decoder family", **extra) -> None:
     args = ["open", "--title", title, "--category", "decision", "--priority", "normal",
-            "--content", "**What this is about** ..."]
+            "--content", BRIEF]
     for key, value in extra.items():
         args += [f"--{key}", value]
     run(root, *args)
@@ -203,15 +214,31 @@ def test_user_close_records_their_resolution(root):
 def test_open_rejects_bad_inputs(root, capsys):
     open_question(root)
     capsys.readouterr()
-    run(root, "open", "--title", "choose THE decoder family", "--content", "dup", expect=1)
+    run(root, "open", "--title", "choose THE decoder family", "--content", BRIEF, expect=1)
     assert "already open" in capsys.readouterr().err
-    run(root, "open", "--title", "Other", "--lab", "2026-01-01-missing", "--content", "x", expect=1)
-    run(root, "open", "--title", "Other", "--lab", "not-a-lab", "--content", "x", expect=1)
+    run(root, "open", "--title", "Other", "--lab", "2026-01-01-missing", "--content", BRIEF, expect=1)
+    run(root, "open", "--title", "Other", "--lab", "not-a-lab", "--content", BRIEF, expect=1)
     run(root, "open", "--title", "Other", "--content", "   ", expect=1)
-    run(root, "open", "--author", "user", "--type", "question", "--title", "Other", "--content", "x", expect=1)
+    run(root, "open", "--author", "user", "--type", "question", "--title", "Other",
+        "--content", BRIEF, expect=1)
     with pytest.raises(SystemExit):
-        mb.main(["--root", str(root), "open", "--title", "Other", "--category", "urgent", "--content", "x"])
+        mb.main(["--root", str(root), "open", "--title", "Other", "--category", "urgent",
+                 "--content", BRIEF])
     assert len(stored_threads(root)) == 1
+
+
+def test_question_without_options_is_refused(root, capsys):
+    capsys.readouterr()
+    run(root, "open", "--title", "No options", "--content", "Just a status note.", expect=1)
+    assert "Options" in capsys.readouterr().err
+    open_question(root)
+    capsys.readouterr()
+    run(root, "reply", "thread-001", "--author", "agent", "--type", "question",
+        "--content", "Still waiting on you.", expect=1)
+    assert "Options" in capsys.readouterr().err
+    run(root, "reply", "thread-001", "--author", "agent", "--type", "question", "--content",
+        "**Options:**\n1. **Only one.**\n", expect=1)
+    assert "at least two" in capsys.readouterr().err
 
 
 def test_unknown_thread(root, capsys):
@@ -221,9 +248,9 @@ def test_unknown_thread(root, capsys):
 
 def test_content_file_and_stdin(root, tmp_path, monkeypatch):
     body = tmp_path / "brief.md"
-    body.write_text("**What this is about**\n\nLong brief.\n", encoding="utf-8")
+    body.write_text(BRIEF, encoding="utf-8")
     run(root, "open", "--title", "From file", "--content-file", str(body))
-    assert stored_thread(root)["messages"][0]["content"] == "**What this is about**\n\nLong brief."
+    assert stored_thread(root)["messages"][0]["content"] == BRIEF.rstrip("\n")
     run(root, "reply", "thread-001", "--author", "user", "--type", "decision", "--content", "Go.")
     monkeypatch.setattr(sys, "stdin", __import__("io").StringIO("piped reply\n"))
     run(root, "reply", "thread-001", "--author", "agent", "--content-file", "-")
@@ -241,8 +268,12 @@ def test_hygiene_allows_clarifying_question_before_decision_is_taken_up(root):
     open_question(root)
     run(root, "reply", "thread-001", "--author", "user", "--type", "decision", "--content", "Option A.")
     # Same concern: agent still needs a clarification before acknowledging/applying.
+    clarify = (
+        "**What this is about:** confirm A means A1 not A2.\n\n"
+        "**Options:**\n1. **A1**\n2. **A2**\n"
+    )
     run(root, "reply", "thread-001", "--author", "agent", "--type", "question",
-        "--content", "**What this is about:** confirm A means A1 not A2")
+        "--content", clarify)
     assert stored_thread(root)["messages"][-1]["type"] == "question"
 
 
@@ -252,21 +283,30 @@ def test_hygiene_refuses_question_after_decision_was_taken_up(root, capsys):
     run(root, "reply", "thread-001", "--author", "agent", "--content", "Applying Option A.")
     capsys.readouterr()
     run(root, "reply", "thread-001", "--author", "agent", "--type", "question",
-        "--content", "**What this is about:** a second concern", expect=1)
+        "--content", BRIEF, expect=1)
     assert "already has a researcher decision" in capsys.readouterr().err
+    correction = (
+        "**What this is about:** correction to the same concern.\n\n"
+        "**Options:**\n1. **Keep A**\n2. **Switch to B**\n"
+    )
     run(root, "reply", "thread-001", "--author", "agent", "--type", "question", "--continue-thread",
-        "--content", "**What this is about:** correction to the same concern")
+        "--content", correction)
     assert stored_thread(root)["messages"][-1]["type"] == "question"
 
 
-def test_hygiene_refuses_reply_on_top_of_own_question(root, capsys):
+def test_hygiene_allows_reply_on_top_of_own_question_and_clears_awaiting(root, capsys):
+    # Taking the default / proceeding after silence: agent reply on own question is encouraged.
     open_question(root)
+    block_task(root, "thread-001")
     capsys.readouterr()
-    run(root, "reply", "thread-001", "--author", "agent", "--content", "Still training…", expect=1)
-    assert "awaiting-reply" in capsys.readouterr().err
-    run(root, "reply", "thread-001", "--author", "agent", "--continue-thread",
-        "--content", "Note in threads store despite the rule.")
-    assert stored_thread(root)["messages"][-1]["content"] == "Note in threads store despite the rule."
+    run(root, "list", "--json")
+    assert json.loads(capsys.readouterr().out)[0]["awaiting"] == "user"
+    run(root, "reply", "thread-001", "--author", "agent",
+        "--content", "No reply after silence; adopting Suggested option A and continuing.")
+    assert stored_thread(root)["messages"][-1]["type"] == "reply"
+    capsys.readouterr()
+    run(root, "list", "--json")
+    assert json.loads(capsys.readouterr().out)[0]["awaiting"] is None
 
 
 
@@ -317,6 +357,13 @@ def test_validate_reports_schema_problems(change, fragment):
     assert any(fragment in p for p in problems), problems
 
 
+def test_validate_allows_reply_as_first_message():
+    # Historical mistyped opens corrected in place to reply must still validate.
+    t = good_thread()
+    t["messages"][0]["type"] = "reply"
+    assert mb.validate_threads_list([t]) == []
+
+
 def test_validate_message_rules():
     assert mb.validate_threads_list([good_thread()]) == []
     t = good_thread()
@@ -328,9 +375,6 @@ def test_validate_message_rules():
     t = good_thread()
     t["messages"][1]["created"] = "2026-05-31T00:00:00Z"
     assert any("backwards" in p for p in mb.validate_threads_list([t]))
-    t = good_thread()
-    t["messages"][0]["type"] = "reply"
-    assert any("first message" in p for p in mb.validate_threads_list([t]))
     t = good_thread()
     t["messages"][1]["author"] = "user"
     assert mb.validate_threads_list([t]) == []

@@ -256,10 +256,15 @@ meta from `state.threads` with this file by id. Append only via the script.
 - Latest message from the **researcher** → waiting on an agent.
 - Latest message is an agent **`question`** and a task’s `blocked_on` cites the thread →
   “awaiting reply” for the researcher.
-- An agent progress note does **not** belong in the Thread; put it in the lab report.
+- An agent progress note does **not** belong in the Thread; put it in the lab report. Threads are
+  for real decisions, route changes, or rare high-signal results—not tick narratives.
 - New concern → new thread (after a decision the agent already took up). Clarifying questions
   before that acknowledgment stay on the same thread.
-- Do not agent-`reply` on top of your own unanswered `question` (clears the awaiting-reply badge).
+- Agent `reply` on top of your own unanswered `question` is allowed and encouraged (clears the
+  awaiting-reply badge when you take a default or otherwise can proceed). Do not re-post progress
+  as `--type question` to keep the badge lit.
+- A new `question` must include an `**Options:**` section with at least two choices; the script
+  refuses option-less questions on write.
 
 Details and when to ask: `skills/thread-interaction/SKILL.md`.
 

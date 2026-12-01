@@ -47,16 +47,22 @@ concern—never to dump progress or start a clearly new decision.
    open` a new one. Clarifying questions *before* that acknowledgment stay on the same thread.
 2. **Close when done.** Once the decision is applied, `$M close` with a resolution that links the
    durable record. Prefer closing over leaving a finished thread as a chat log.
-3. **Progress stays out of the threads store.** Intermediate results, GPU status, and loop narratives go
-   in the lab `REPORT.md` / `results/`, or `.auto-research/state.json`—not in `reply --type reply`.
-4. **Do not reply on top of your own unanswered question.** An agent `reply` after your own
-   `question` clears the awaiting-reply badge. Put the update in the lab; if a threads store note is
-   essential, end with `reply --type question` restating the open question in one line.
+3. **Progress stays out of the threads store.** Intermediate results, GPU status, tick narratives, and
+   routine "still going" notes belong in the lab `REPORT.md` / `results/`, or `.auto-research/state.json`—
+   not in Threads. Post to a thread only when the researcher must see it: a real decision (with Options),
+   a research-route change, or a rare high-signal result that changes what they would decide next.
+4. **Clear your own awaiting badge when you can proceed.** An agent `reply` on top of your own unanswered
+   `question` is allowed and **encouraged**: it clears the awaiting-reply badge and reduces human load.
+   If the researcher is silent for a long time, adopt the **Suggested** / **Default if silent** option,
+   post a short `reply` naming which option you took and why, unblock the gated task, and keep the
+   research moving—do not leave Threads lit on awaiting for long. Never stuff a progress note as
+   `--type question` to keep the badge lit; that is a skill miss. `question` is only for a real ask
+   that needs Options (see Writing the question).
 
-Enforced by the script: (4) always; (1) only after a decision has been acknowledged. There is no
-message-count cap—length is handled by closing finished threads and by the dashboard collapse.
-Judgment still matters: if the next ask is a different decision, open a new thread even when the
-script would allow a reply.
+Enforced by the script: (1) only after a decision has been acknowledged. There is no message-count
+cap—length is handled by closing finished threads and by the dashboard collapse. Judgment still
+matters: if the next ask is a different decision, open a new thread even when the script would allow
+a reply.
 
 ## Start of every work session
 
@@ -133,13 +139,20 @@ do not restate).
 **Blocks:** the tasks held by this question, or "nothing; the loop continues".
 ```
 
+The script **refuses** any `open` / `reply --type question` whose content lacks an `**Options:**`
+heading with **at least two** listed choices (numbered `1.` / `2.` or lettered `A)` / `B)`). No
+options means it is not a question—use `reply`, or do not post. One-option or option-less
+"questions" are a skill miss.
+
 - A thread reads "awaiting user" (threads store `list`, dashboard badge "awaiting reply") only while its
   latest message is a `question` and a task's `blocked_on` cites its id. Block each task named under
-  **Blocks:** with `loop_state.py task block`, and unblock it once answered. A progress report
-  blocks nothing and waits on nobody; the thread stays open with no extra badge.
-- A progress note added to a question thread (`reply --type reply`) becomes the latest message, so the thread stops reading
-  "awaiting user" while the question is still open (2026-10-12, threads 008 and 010). Put progress in the lab or the
-  question's links instead; if a note is needed, end with `reply --type question` restating the open question in one line.
+  **Blocks:** with `loop_state.py task block`, and unblock it once answered (by the researcher or by
+  your own defaulting `reply`). A progress report blocks nothing and waits on nobody—and usually
+  should not be a Thread message at all (hygiene rule 3).
+- An agent `reply` after your own `question` clears the awaiting badge **on purpose** (hygiene rule 4).
+  That is the right move when you take the default or otherwise no longer need the researcher. Do not
+  re-post as `--type question` just to keep the badge; open a new `question` only if you still need a
+  human decision and can write full Options.
 - The title names the decision in one line, not the topic: "Spend two H200-days on the window
   solver now, or after the classical baseline re-measurement?" rather than "Oracle sketch".
 - One concern per thread (hygiene rule 1). Absolute dates only. No shorthand invented during the
@@ -175,10 +188,12 @@ message's `content` in `.auto-research/threads/<id>.json` in place, then run `$M
 
 ## Replying
 
-Use an agent `reply` for evidence that changes the picture or a clarification the researcher needs
-before deciding—not for routine progress (hygiene rule 3). Keep it to what changes their decision;
-do not narrate ticks. After you have applied a decision, close the thread (hygiene rule 2) instead of
-leaving it open as a log.
+Use an agent `reply` when something material changes what the researcher would decide, when you
+acknowledge and apply their decision, or when you take the **Default if silent** / **Suggested**
+option after a long silence and clear the awaiting badge (hygiene rule 4)—not for routine progress
+(hygiene rule 3). Keep it to what changes their decision; do not narrate ticks. After you have applied
+a decision (theirs or your justified default), close the thread (hygiene rule 2) instead of leaving
+it open as a log.
 
 ## Closing
 

@@ -35,6 +35,10 @@ TYPES = ("instruction", "question", "decision", "reply", "resolution")
 # work, or the researcher from the dashboard or with `close --author user`.
 TYPE_AUTHOR = {"instruction": "user", "decision": "user", "question": "agent"}
 OPENING_TYPES = ("instruction", "question")
+# First-message types accepted when reading the store. `reply` is allowed so historical
+# agent opens that were mistyped as `question` (and corrected in place to `reply`) still
+# validate; new threads still open only via OPENING_TYPES.
+STORED_OPENING_TYPES = ("instruction", "question", "reply")
 THREAD_KEYS = {"id", "title", "category", "priority", "status", "related_labs", "created", "updated",
                "messages"}  # full in-memory Thread (meta + messages)
 THREAD_META_KEYS = THREAD_KEYS - {"messages"}  # persisted in state.json["threads"]
@@ -45,10 +49,35 @@ STAMP = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 THREAD_REF = re.compile(r"\bthread-\d+\b")
 THREAD_ID = re.compile(r"^thread-\d{3,}$")
 MAX_TITLE = 200
+# A real question must expose choices the researcher can pick (SKILL.md, Writing the question).
+OPTIONS_HEADING = re.compile(r"(?im)^(?:\*\*)?options(?:\*\*)?\s*:")
+OPTION_ITEM = re.compile(
+    r"(?im)^\s*(?:\d+[.)]|[A-Za-z][.)]|\([A-Za-z]\))\s+\S"
+)
 
 
 class ThreadsError(Exception):
     """A request the threads store refuses; the message says why."""
+
+
+def require_question_options(content: str) -> None:
+    """Refuse a question that has no **Options:** section with at least two choices.
+
+    Enforced on write only (open / reply --type question), not on validate of historical
+    threads that predate this rule.
+    """
+    heading = OPTIONS_HEADING.search(content)
+    if heading is None:
+        raise ThreadsError(
+            "a question must include an **Options:** section with at least two choices "
+            "(see skills/thread-interaction/SKILL.md, Writing the question)"
+        )
+    n = len(OPTION_ITEM.findall(content[heading.end():]))
+    if n < 2:
+        raise ThreadsError(
+            "a question's **Options:** section must list at least two choices "
+            "(e.g. 1./2. or A)/B)); without options use reply, not question"
+        )
 
 
 def decision_cycle_applied(messages: list) -> bool:
@@ -68,26 +97,19 @@ def decision_cycle_applied(messages: list) -> bool:
 
 
 def check_hygiene(thread: dict, author: str, kind: str, *, continue_thread: bool = False) -> None:
-    """Refuse the agent posts that recreate mega-threads or bury an open question.
+    """Refuse agent posts that recreate mega-threads after a concern is already in progress.
 
     Deliberately narrow (skills/thread-interaction/SKILL.md, Thread hygiene):
-    - Hard: never agent-reply on top of your own unanswered question (clears awaiting-reply).
     - Soft: a *new* question after a decision the agent already acknowledged → open a new thread.
       Clarifying questions before that acknowledgment are allowed on the same thread.
-    No message-count cap. Researcher posts are never blocked. `--continue-thread` overrides for
-    the same open concern.
+    Agent `reply` on top of your own unanswered `question` is allowed (clears awaiting-reply on
+    purpose when taking a default or otherwise proceeding). No message-count cap. Researcher posts
+    are never blocked. `--continue-thread` overrides for the same open concern.
     """
     if author != "agent" or continue_thread:
         return
     messages = thread["messages"]
     tid = thread["id"]
-    last = messages[-1]
-    if kind == "reply" and last.get("author") == "agent" and last.get("type") == "question":
-        raise ThreadsError(
-            f"{tid}: an agent reply after your own question clears the awaiting-reply badge while "
-            "the question is still open. Put progress in the lab REPORT.md; if a note is essential, "
-            "end with reply --type question restating the open question (or pass --continue-thread)."
-        )
     if kind == "question" and decision_cycle_applied(messages):
         raise ThreadsError(
             f"{tid} already has a researcher decision that an agent reply took up. That concern is "
@@ -240,8 +262,10 @@ def validate_messages(messages: object, *, where: str, created: object = None,
         else:
             previous = message["created"]
     first, last = messages[0], messages[-1]
-    if isinstance(first, dict) and first.get("type") not in OPENING_TYPES:
-        problems.append(f"{where}: the first message must be an instruction or a question")
+    if isinstance(first, dict) and first.get("type") not in STORED_OPENING_TYPES:
+        problems.append(
+            f"{where}: the first message must be an instruction, a question, or a reply"
+        )
     if isinstance(first, dict) and valid_stamp(created) and first.get("created") != created:
         problems.append(f"{where}: created must equal the first message's timestamp")
     if (isinstance(last, dict) and valid_stamp(updated) and valid_stamp(last.get("created"))
@@ -554,6 +578,8 @@ def cmd_open(root: Path, args: argparse.Namespace) -> dict:
     category = args.category or ("direction" if kind == "instruction" else "decision")
     title = args.title.strip()
     content = read_content(args)
+    if kind == "question":
+        require_question_options(content)
     labs = check_labs(root, args.lab)
 
     def change(data: dict):
@@ -578,6 +604,8 @@ def cmd_reply(root: Path, args: argparse.Namespace) -> dict:
     if TYPE_AUTHOR.get(args.type, args.author) != args.author:
         raise ThreadsError(f"a {args.type} must be written by {TYPE_AUTHOR[args.type]}")
     content = read_content(args)
+    if args.type == "question":
+        require_question_options(content)
     labs = check_labs(root, args.lab)
 
     def change(data: dict):
