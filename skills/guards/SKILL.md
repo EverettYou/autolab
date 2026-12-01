@@ -19,7 +19,7 @@ bash skills/guards/scripts/run_guards.sh attempts   # attempt cleanup report (dr
 
 | Check | Script | Invariant | Run when |
 |-------|--------|-----------|----------|
-| rules | `scripts/rules_lint.py` | README.md, AGENTS.md, and `skills/` are tool-agnostic, use the current layout, carry no emojis, and every skill has valid frontmatter and a catalog row in `skills/README.md` (lint scripts may name what they forbid; a line containing `rules-lint: allow` is skipped) | after editing README.md or any skill |
+| rules | `scripts/rules_lint.py` | README.md, AGENTS.md, and `skills/` are tool-agnostic, use the current layout, carry no emojis, every skill has valid frontmatter, and `skills/README.md` exists as conventions (not a skill index; lint scripts may name what they forbid; a line containing `rules-lint: allow` is skipped) | after editing README.md or any skill |
 | labs | `skills/organize-lab/scripts/labs_catalog.py check` | every `labs/*/lab.json` is valid and `labs/labs.json` is current | after lab changes |
 | layout | `skills/organize-lab/scripts/labs_catalog.py validate` | every lab matches the layout: only the four root files, known directories, and each file in the directory its type belongs to (figures in `figures/`, documents in `notes/`, logs in `logs/`, arrays in `data/`); fix with `lab_layout.py tidy` | after lab changes |
 | references | `skills/fetch-reference/scripts/references_registry.py validate` | every `references/*/provenance.json` agrees with disk and `references/references.json` is current | after fetching, reproducing, or promoting |

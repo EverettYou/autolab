@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Lint the governing docs: README.md, AGENTS.md, and everything under skills/.
 
-Checks that procedures stay tool-agnostic and on the current layout, and that the skill catalog is
-complete:
+Checks that procedures stay tool-agnostic and on the current layout:
 
   tool-specific   assistant-specific constructs (project-dir variables, home-directory config paths,
                   scheduler or subagent tools, vendor names)
@@ -15,7 +14,7 @@ complete:
   git-push        raw pushes outside the git-workflow skill
   emoji           emoji characters
   frontmatter     every skills/<name>/SKILL.md has name (equal to the directory), description, and usage
-  catalog         skills/README.md lists every skill, and every catalog link resolves
+  skills-readme   skills/README.md exists (conventions only — not a skill index)
   missing-script  a skills/.../*.sh or *.py path named in a doc that does not exist
   broken-link     a relative markdown link in skills/ that does not resolve
   missing-path    a repository path in inline code that does not exist (warning)
@@ -217,12 +216,14 @@ def lint_skills(root: Path) -> list[Finding]:
     skills = root / "skills"
     findings: list[Finding] = []
     if not skills.is_dir():
-        return [Finding("FAIL", "catalog", "skills/", "no skills/ directory")]
-    names = []
+        return [Finding("FAIL", "skills-readme", "skills/", "no skills/ directory")]
+    if not (skills / "README.md").is_file():
+        findings.append(
+            Finding("FAIL", "skills-readme", "skills/README.md", "missing skills conventions README")
+        )
     for folder in sorted(p for p in skills.iterdir() if p.is_dir()):
         if folder.name.startswith(("_", ".")) or folder.name == "__pycache__":
             continue
-        names.append(folder.name)
         skill_md = folder / "SKILL.md"
         where = f"skills/{folder.name}/SKILL.md"
         if not skill_md.is_file():
@@ -238,17 +239,6 @@ def lint_skills(root: Path) -> list[Finding]:
             findings.append(Finding("FAIL", "frontmatter", where, "empty description"))
         if not meta.get("usage"):
             findings.append(Finding("FAIL", "frontmatter", where, "empty usage"))
-    catalog = skills / "README.md"
-    if not catalog.is_file():
-        findings.append(Finding("FAIL", "catalog", "skills/README.md", "missing skill catalog"))
-        return findings
-    text = catalog.read_text(encoding="utf-8")
-    for name in names:
-        if not re.search(r"(`|\[|\(|/)%s(`|\]|/)" % re.escape(name), text):
-            findings.append(Finding("FAIL", "catalog", "skills/README.md", f"skill '{name}' is not listed"))
-    for match in re.finditer(r"\(([\w.-]+)/SKILL\.md\)", text):
-        if not (skills / match.group(1) / "SKILL.md").is_file():
-            findings.append(Finding("FAIL", "catalog", "skills/README.md", f"entry '{match.group(1)}' has no skill"))
     return findings
 
 

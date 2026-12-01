@@ -42,7 +42,7 @@ This file is Lab OS — upserted on every sync. Project identity lives in `confi
 bash skills/git-workflow/scripts/land.sh <paths...>
 ```
 
-Skill catalog: [`skills/README.md`](skills/README.md).
+Skills conventions: [`skills/README.md`](skills/README.md). Discover skills by listing `skills/*/SKILL.md` — there is no maintained index.
 
 
 ## Orient every session

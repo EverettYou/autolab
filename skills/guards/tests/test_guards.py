@@ -53,7 +53,10 @@ class RulesLintTest(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.lint = load_rules_lint()
         write(self.root / "skills" / "alpha" / "SKILL.md", SKILL.format(name="alpha"))
-        write(self.root / "skills" / "README.md", "| [alpha](alpha/SKILL.md) | x | `SKILL.md` |\n")
+        write(
+            self.root / "skills" / "README.md",
+            "# Skills\n\nConventions only. List `skills/*/SKILL.md` to discover skills.\n",
+        )
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -94,12 +97,23 @@ class RulesLintTest(unittest.TestCase):
         code, out = self.run_lint()
         self.assertEqual(code, 0, out)
 
-    def test_frontmatter_and_catalog(self):
+    def test_frontmatter_mismatch(self):
         write(self.root / "skills" / "beta" / "SKILL.md", SKILL.format(name="gamma"))
         code, out = self.run_lint()
         self.assertEqual(code, 1)
         self.assertIn("differs from the directory", out)
-        self.assertIn("skill 'beta' is not listed", out)
+        self.assertNotIn("is not listed", out)
+
+    def test_unlisted_skill_is_allowed(self):
+        write(self.root / "skills" / "beta" / "SKILL.md", SKILL.format(name="beta"))
+        code, out = self.run_lint()
+        self.assertEqual(code, 0, out)
+
+    def test_missing_skills_readme_fails(self):
+        (self.root / "skills" / "README.md").unlink()
+        code, out = self.run_lint()
+        self.assertEqual(code, 1)
+        self.assertIn("skills-readme", out)
 
     def test_missing_script_and_broken_link(self):
         write(self.root / "skills" / "alpha" / "SKILL.md",
