@@ -1,10 +1,10 @@
 # Skills
 
-Tool-agnostic lab procedures. Any agent opens `skills/<name>/SKILL.md` from a
-clone and follows it. Pair with [`dashboard/`](../dashboard/README.md) as the
-other system surface.
+Tool-agnostic workflows. Any agent opens `skills/<name>/SKILL.md` from a clone
+and follows it. Pair with [`dashboard/`](../dashboard/README.md) as the other
+system surface.
 
-This tree is **sync zone**: Lab OS sync upserts shared procedures into consumer
+This tree is **sync zone**: Lab OS sync upserts shared skills into consumer
 labs. Consumers may also add their own skills here. Do **not** treat the set of
 folders under `skills/` as fixed, and do **not** maintain a skill index in this
 file — the filesystem is the index.
