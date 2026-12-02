@@ -30,9 +30,9 @@ name, path, or research direction.
 
 | Ask? | Item | Default if they defer |
 |------|------|------------------------|
-| **Required** | **Project name** — display title; also becomes `config.yml` `name` (slugified) | none — stop and ask |
+| **Required** | **Project name** — display title; also becomes `config.yml` `name` (slugified) | none — ask the researcher |
 | **Required** | **Destination path** — where the new lab directory should live | `../<slug>` next to this AutoLab checkout (confirm before using) |
-| **Required** | **One-line direction** — what this lab is for (not a full thesis) | none — stop and ask |
+| **Required** | **One-line direction** — what this lab is for (not a full thesis) | none — ask the researcher |
 | Optional | `git init` + initial commit | **yes** (`--git-init`) |
 | Skip for now | `lib` / `--package` | **omit** — do not ask; most labs never need a package. Researcher can enable later |
 

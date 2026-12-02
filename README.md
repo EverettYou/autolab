@@ -14,7 +14,7 @@ The only command you need to run yourself:
 ./run.sh    # prints host/port — open the dashboard
 ```
 
-The first run may create `.venv` and download pinned frontend vendor libraries (needs network once; then offline). From there, **dashboard + agent chat** cover the research loop. In your coding assistant (Cursor, Claude Code, Codex, …) opened on the lab:
+The first run may create `.venv` and download pinned frontend vendor libraries (needs network once; then offline). From there, **dashboard + agent chat** cover the research loop. In your coding assistant opened on the lab:
 
 1. **Steer in plain language** — topic choice, literature, experiments, coding, analysis, write-ups.
 2. **Watch the dashboard** — References, Labs, Wiki, Threads, and the task queue.

@@ -488,7 +488,7 @@ if [ "${POLICY_REPO_VENV:-here}" = "require-container" ]; then
   capability=${RUNTIME_CAPABILITY}
   isolation=${POLICY_ISOLATION}
   repo_venv=${POLICY_REPO_VENV}
-Building ./.venv here would pollute the host control plane. Enter a lab/research
+Building ./.venv here would pollute the host control plane. Enter the research
 container (where the curated baseline already lives) and re-run:
   bash skills/runtime-env/scripts/setup_venv.sh
 Override only if you intentionally want a host-side venv:

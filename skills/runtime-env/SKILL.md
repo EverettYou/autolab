@@ -79,7 +79,7 @@ machine dossiers. See [references/isolation-boundaries.md](references/isolation-
 `host+Darwin`, `host` — product/OS capability tags only (no vendor brand, no personal hostname).
 
 `repo_venv=require-container` means `setup_venv.sh` **refuses** to build `./.venv` on that host
-control plane (so the host is not polluted). Enter a lab/research container and run setup there.
+control plane (so the host is not polluted). Enter the research container and run setup there.
 Bare hosts without Docker/Podman keep `repo_venv=here` and may install on the host. Escape hatch:
 `SETUP_VENV_ALLOW_HOST=1`.
 
