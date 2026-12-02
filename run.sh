@@ -229,6 +229,20 @@ check_python() {
     ensure_vendor
     "$PY" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)' \
         || die "$PY is not Python 3.11 or newer."
+    ensure_skill_requirements
+}
+
+# Dashboard actions shell out to skills (e.g. Open PDF → fetch_reference.py needs pypdf).
+# An older .venv misses requirements added by a later sync; install only what is unmet.
+ensure_skill_requirements() {
+    local helper="$ROOT/skills/runtime-env/scripts/skill_requirements.py"
+    [ -f "$helper" ] || return 0
+    if "$PY" "$helper" --check --root "$ROOT" >/dev/null 2>&1; then
+        return 0
+    fi
+    say "Skill requirements missing from .venv; installing skills/*/requirements.txt…"
+    "$PY" "$helper" --ensure --root "$ROOT" \
+        || die "failed to install skills/*/requirements.txt into $PY"
 }
 
 check_package() {

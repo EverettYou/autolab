@@ -25,7 +25,7 @@ from .repo import (HIDDEN_NAMES, ID_PATTERN, LAB_STAGES, LANGUAGES, LISTING_LIMI
 from .repo import public_parts
 
 REFERENCE_STATUSES = ("reproduced", "partial", "attempted", "failed", "fetched", "pending")
-REFERENCE_KINDS = ("paper", "repository", "dataset")
+REFERENCE_KINDS = ("paper", "document", "repository", "dataset")
 THREAD_STATUSES = ("open", "closed")
 LAB_REPORTS = ("REPORT.md", "report.md")
 LAB_PLAN = "PLAN.md"
@@ -546,7 +546,10 @@ def reference_kinds(prov: dict, entry: dict | None = None) -> list[str]:
     else:
         declared = []
     kinds = list(declared)
-    if (prov.get("arxiv_id") or prov.get("pdf")) and "paper" not in kinds:
+    # A recorded PDF implies "paper" unless the reference is declared a document
+    # (datasheet, application note, manual); an arXiv id always means a paper.
+    has_pdf = bool(prov.get("pdf")) and "document" not in kinds
+    if (prov.get("arxiv_id") or has_pdf) and "paper" not in kinds:
         kinds.append("paper")
     repos = prov.get("repos") if isinstance(prov.get("repos"), list) else []
     code = any(isinstance(repo, dict) and isinstance(repo.get("url"), str)

@@ -29,7 +29,7 @@ import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-KINDS = ("paper", "repository", "dataset")
+KINDS = ("paper", "document", "repository", "dataset")
 STATUSES = ("pending", "fetched", "attempted", "reproduced", "partial", "failed")
 # The only names allowed directly under references/<id>/. Everything else is optional.
 LAYOUT_NAMES = frozenset({"provenance.json", "paper.pdf", "README.md", "repos", "attempts", "reproduce"})

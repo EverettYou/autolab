@@ -124,7 +124,7 @@ Scope: <source>; mode: <mode>; searched: <query axes>; stop condition: <what cou
 ### <topic group>
 | Candidate | Link | Kind | Disposition | Relevance | Assets | Suggested id |
 |-----------|------|------|-------------|-----------|--------|--------------|
-| <title> (<first author>, <year>) | arXiv:<id> or URL | paper, repository, dataset | pass, study-only | <one line> | code / weights / data / none | <kebab-id> |
+| <title> (<first author>, <year>) | arXiv:<id> or URL | paper, document, repository, dataset | pass, study-only | <one line> | code / weights / data / none | <kebab-id> |
 
 ### Examined and not pursued
 | Candidate | Link | Disposition | Reason |

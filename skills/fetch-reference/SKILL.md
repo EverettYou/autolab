@@ -1,6 +1,6 @@
 ---
 name: fetch-reference
-description: Archive a selected paper, repository, or dataset under `references/<id>/` with a checksummed `provenance.json`, and register it in `references/references.json`.
+description: Archive a selected paper, technical document, repository, or dataset under `references/<id>/` with a checksummed `provenance.json`, and register it in `references/references.json`.
 usage: Use after discover-references picks a candidate, when a lab or reproduction needs a source that is not yet archived, or to restore or verify local copies.
 ---
 
@@ -53,6 +53,9 @@ python3 $S/fetch_reference.py paper --id quantum-oracle-sketching --arxiv 2512.0
 # non-arXiv paper: direct PDF URL, or a local file
 python3 $S/fetch_reference.py paper --id some-paper --url https://example.org/paper.pdf --title "Title"
 python3 $S/fetch_reference.py paper --id some-paper --pdf /tmp/paper.pdf --title "Title"
+
+# not a paper (vendor datasheet, application note, manual, web PDF): same command, --kind document
+python3 $S/fetch_reference.py paper --id vendor-part-datasheet --url https://vendor.example/part.pdf --title "Vendor part datasheet" --kind document
 
 # companion repository -> references/<id>/repos/<name>/ (records URL and commit)
 python3 $S/fetch_reference.py repo --id quantum-oracle-sketching --url https://github.com/org/Repo.git --name quantum-oracle-sketching

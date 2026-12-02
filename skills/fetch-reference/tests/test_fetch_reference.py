@@ -81,6 +81,21 @@ class FetchReferenceTests(unittest.TestCase):
         self.assertEqual(reg.validate(self.root, local=True), ([], []))
         self.assertEqual(reg.resolve(self.root, "old-slug"), ["demo-paper"])
 
+    def test_document_kind_for_non_paper_pdfs(self) -> None:
+        pdf = make_pdf(self.src / "ds.pdf")
+        code, out = self.run_cli("paper", "--id", "vendor-datasheet", "--pdf", str(pdf), "--title", "Datasheet", "--kind", "document")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.prov("vendor-datasheet")["kind"], "document")
+        self.assertEqual(self.registry()["references"][0]["kind"], "document")
+        self.assertEqual(reg.validate(self.root, local=True), ([], []))
+        # An existing paper is reclassified without refetching its PDF.
+        self.assertEqual(self.run_cli("paper", "--id", "app-note", "--pdf", str(make_pdf(self.src / "n.pdf")), "--title", "Note")[0], 0)
+        self.assertEqual(self.prov("app-note")["kind"], "paper")
+        self.assertEqual(self.run_cli("paper", "--id", "app-note", "--adopt", "--kind", "document")[0], 0)
+        self.assertEqual(self.prov("app-note")["kind"], "document")
+        self.assertEqual(fetch_reference._with_pdf_kind(["paper", "repository"], "document"), ["document", "repository"])
+        self.assertEqual(fetch_reference._with_pdf_kind("paper", "document"), "document")
+
     def test_archived_copy_is_never_silently_replaced(self) -> None:
         first = make_pdf(self.src / "a.pdf", pages=1)
         second = make_pdf(self.src / "b.pdf", pages=3)

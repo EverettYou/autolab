@@ -171,7 +171,7 @@ Register provenance once the page edits are known:
   --updated-page wiki/thesis.md
 ```
 
-Kinds are `paper`, `repository`, `dataset`, `reproduction`, `lab`, `record`, `knowledge`, `query`,
+Kinds are `paper`, `document`, `repository`, `dataset`, `reproduction`, `lab`, `record`, `knowledge`, `query`,
 `project`, `skill`, and `other`; `list` prints the ledger. The script refuses paths that do not exist,
 compiled wiki pages, and retired locations.
 

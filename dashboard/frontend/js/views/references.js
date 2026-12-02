@@ -10,8 +10,24 @@ import { browser } from "./files.js";
 import { pdfReaderHref } from "./pdf.js";
 
 const enc = encodeURIComponent;
-const KIND_LABELS = { paper: "Paper", repository: "Repository", dataset: "Dataset" };
-const KIND_TONES = { paper: "info", repository: "type", dataset: "good" };
+const KIND_LABELS = { paper: "Paper", document: "Document", repository: "Repository", dataset: "Dataset" };
+const KIND_TONES = { paper: "info", document: "neutral", repository: "type", dataset: "good" };
+
+let fetchErrorTimer;
+
+// A failed Open PDF / View Repo must say why (e.g. a missing package); a hover title is not enough.
+function showFetchError(message) {
+  let output = document.getElementById("reference-fetch-error");
+  if (!output) {
+    output = h("output", { class: "fetch-error-toast", id: "reference-fetch-error", role: "alert", hidden: true });
+    output.addEventListener("click", () => { output.hidden = true; });
+    document.body.append(output);
+  }
+  output.textContent = message;
+  output.hidden = false;
+  clearTimeout(fetchErrorTimer);
+  fetchErrorTimer = setTimeout(() => { output.hidden = true; }, 10000);
+}
 
 const FACT_LABELS = {
   fetched_at: "Fetched at",
@@ -80,7 +96,9 @@ function fetchThenOpenButton({ label, title, small, endpoint, openHref, failTitl
       button.classList.remove("btn-fetch-loading");
       button.classList.add("btn-fetch-missing");
       button.style.removeProperty("--fetch-progress");
-      button.title = error instanceof ApiError ? error.message : failTitle;
+      const reason = error instanceof ApiError && error.message ? error.message : "";
+      button.title = reason ? `${failTitle}: ${reason}` : failTitle;
+      showFetchError(button.title);
     }
   });
   return button;

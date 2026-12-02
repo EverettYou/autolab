@@ -57,6 +57,7 @@ LOG_KINDS = ("ingest", "query", "lint", "reorganize")
 LOG_PATTERN = re.compile(r"^## \[\d{4}-\d{2}-\d{2}\] (?:" + "|".join(LOG_KINDS) + r") \| .+$")
 SOURCE_KINDS = {
     "paper",
+    "document",
     "repository",
     "dataset",
     "reproduction",

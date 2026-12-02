@@ -25,6 +25,7 @@ import yaml
 
 SOURCE_KINDS = {
     "paper",
+    "document",
     "repository",
     "dataset",
     "reproduction",

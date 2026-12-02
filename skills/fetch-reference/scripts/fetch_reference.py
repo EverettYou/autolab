@@ -102,6 +102,14 @@ def cmd_search(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _with_pdf_kind(current, kind: str):
+    """Set the PDF label (paper or document) and keep any repository / dataset labels."""
+    if isinstance(current, list):
+        rest = [item for item in current if item not in ("paper", "document")]
+        return [kind, *rest] if rest else kind
+    return kind
+
+
 def cmd_paper(root: Path, args: argparse.Namespace) -> int:
     check_id(args.id)
     if sum(map(bool, (args.arxiv, args.url, args.pdf, args.adopt))) != 1:
@@ -158,8 +166,10 @@ def cmd_paper(root: Path, args: argparse.Namespace) -> int:
     elif fetched_title and (is_new or not prov.get("title") or prov.get("title") == args.id):
         prov["title"] = fetched_title
     if is_new:
-        prov["kind"] = "paper"
+        prov["kind"] = args.kind or "paper"
         prov["status"] = "fetched"
+    elif args.kind:
+        prov["kind"] = _with_pdf_kind(prov.get("kind"), args.kind)
     finish(root, args.id, prov, aliases=args.alias, note=args.note)
     sha = str(prov.get("pdf_sha256") or "")[:12]
     print(
@@ -355,6 +365,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--pdf", help="local PDF file to copy in")
     p.add_argument("--adopt", action="store_true", help="validate and record references/<id>/paper.pdf as it is")
     p.add_argument("--title")
+    p.add_argument("--kind", choices=("paper", "document"),
+                   help="paper (default) or document: datasheet, application note, manual, web PDF")
     p.add_argument("--allow-title-mismatch", action="store_true", help="accept a first page that differs from the arXiv title")
 
     p_repo = sub.add_parser("repo", help="clone a repository into references/<id>/repos/<name>/")

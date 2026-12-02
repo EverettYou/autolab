@@ -212,3 +212,12 @@ def test_refetch_repo_rejects_when_no_url(fresh_root, serve_root):
     )
     assert response.status == 400
     assert "URL" in response.json()["error"] or "url" in response.json()["error"]
+
+
+def test_document_kind_is_not_relabelled_paper():
+    from dashboard.backend.sections import reference_kinds
+
+    assert reference_kinds({"kind": "document", "pdf": "paper.pdf"}) == ["document"]
+    assert reference_kinds({"kind": "repository", "pdf": "paper.pdf"}) == ["paper", "repository"]
+    assert reference_kinds({"pdf": "paper.pdf"}) == ["paper"]
+    assert reference_kinds({"kind": "document", "arxiv_id": "1706.03762"}) == ["paper", "document"]

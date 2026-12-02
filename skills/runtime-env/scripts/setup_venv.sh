@@ -642,6 +642,12 @@ PY
   fi
 fi
 
+# Per-skill third-party deps (skills/*/requirements.txt, e.g. pypdf for fetch-reference).
+# Baseline packages that already satisfy a line are kept; only unmet lines are installed.
+echo "[setup_venv] installing unmet skills/*/requirements.txt"
+"$PY" "$ROOT/skills/runtime-env/scripts/skill_requirements.py" --ensure --root "$ROOT" \
+  || { echo "[setup_venv] ERROR: failed to install skill requirements" >&2; exit 1; }
+
 # Prefer having uv inside the repo venv for later agent commands; optional on bare metal.
 if [ ! -x "$VENV/bin/uv" ]; then
   if [ "$HAVE_UV" = 1 ]; then

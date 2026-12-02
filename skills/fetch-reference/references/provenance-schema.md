@@ -56,7 +56,7 @@ restored from the URLs and checksums in `provenance.json`.
 | Field | Meaning |
 |-------|---------|
 | `id` | Directory name; lowercase kebab-case; never renamed. Old names go in `aliases`. |
-| `kind` | One label or a list: `paper`, `repository`, `dataset`. A paper and its code or dataset from the same work share one reference and list every label that applies. |
+| `kind` | One label or a list: `paper`, `document`, `repository`, `dataset`. `paper` is scholarly work (arXiv preprint or published article); `document` is technical material that is not a paper — vendor datasheets, application notes, manuals, web PDFs. A paper and its code or dataset from the same work share one reference and list every label that applies. The PDF is still archived as `paper.pdf`. |
 | `arxiv_id` | Bare id without version; the version is kept in `entry_url` and `pdf_url`. |
 | `pdf`, `pdf_sha256`, `pages` | The archived PDF and its checksum; `null` when there is no PDF. |
 | `fetch_status` | `pdf:ok`, `pdf:ok:pdf_only` (metadata unavailable), `pdf:ok:title_mismatch` (accepted by hand), `pdf:ok:adopted` (hand-placed file recorded as is), or legacy variants. |

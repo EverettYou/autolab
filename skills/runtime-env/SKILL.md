@@ -107,6 +107,12 @@ otherwise `python3 -m venv` + `pip`. Override interpreter with `SETUP_VENV_PYTHO
 Run only when the venv is missing or broken. `./run.sh` invokes this script when `.venv` is
 absent.
 
+Skills that import third-party packages declare them in `skills/<name>/requirements.txt`
+(e.g. `pypdf` for fetch-reference, which the dashboard's Open PDF calls).
+`scripts/skill_requirements.py --ensure` installs any unmet line; `setup_venv.sh` runs it on
+every build and `./run.sh` runs it on every start, so a requirement added by a later sync
+reaches an existing `.venv` without a rebuild. `--check` only reports.
+
 If `lib/` builds a native extension at editable-install time and the baseline interpreter
 lacks `Python.h`, that is an **interpreter-packaging** gap (not a lab- or GPU-specific
 issue). `setup_venv.sh` branches generically: reuse an existing include path, install OS
@@ -148,6 +154,7 @@ Everything runnable lives under `scripts/`:
 | `scripts/detect.sh` | Fast fingerprint; prints facts + policy |
 | `scripts/snapshot.sh` | Probe orchestrator (bundles → `scripts/probes/`) |
 | `scripts/setup_venv.sh` | Canonical repository `.venv` |
+| `scripts/skill_requirements.py` | Check / install `skills/*/requirements.txt` into the venv |
 | `scripts/probes/*.sh` | Individual read-only probes |
 | `scripts/lib/runtime_facts.sh` | Live facts + `RUNTIME_CAPABILITY` (sourced) |
 | `scripts/lib/resolve_policy.sh` | Facts → `POLICY_*` (+ local override) |
