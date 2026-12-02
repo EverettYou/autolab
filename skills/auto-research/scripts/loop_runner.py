@@ -2,7 +2,7 @@
 """Same-owner headless schedule for auto-research ticks while status is running or idle.
 
 Ownership: whoever starts the loop must tick as that same agent product. This process is only a
-timer that wakes **the owner's** CLI (``--owner claude|codex``). It must never start another
+timer that wakes **the owner's** CLI (``--owner claude|codex``). It must never start another  (rules-lint: allow)
 product's agent (e.g. a Cursor session must not ``serve --owner codex``).
 
 ``running`` ticks do research/supervisor work. ``idle`` ticks should only cheap-probe

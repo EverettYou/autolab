@@ -33,7 +33,7 @@ SCHEMA = "auto-research-1"
 STATUSES = ("running", "paused", "idle")
 SCHEDULER_KINDS = ("session-cron", "runner", "external")
 # Who owns the loop: the agent product that started it and must perform ticks itself.
-SCHEDULER_OWNERS = ("claude", "codex", "cursor")
+SCHEDULER_OWNERS = ("claude", "codex", "cursor")  # rules-lint: allow (scheduler owner ids)
 STATE_KEYS = {"schema", "status", "updated", "active_deliverable", "next_action",
               "last_action", "last_supervisor_at", "idle", "tasks", "threads"}
 THREAD_META_KEYS = {"id", "title", "category", "priority", "status", "related_labs",
@@ -904,9 +904,9 @@ def cmd_scheduler(root: Path, args: argparse.Namespace) -> dict:
                 f"--set needs KIND in {SCHEDULER_KINDS}, one job id, --every-min N, and "
                 f"--owner <this-agent> (known: {', '.join(SCHEDULER_OWNERS)}; or another lowercase slug)"
             )
-        if args.set_ == "runner" and owner not in ("claude", "codex"):
+        if args.set_ == "runner" and owner not in ("claude", "codex"):  # rules-lint: allow
             raise StateError(
-                "kind=runner may only wake claude or codex CLIs; for cursor (or others) use "
+                "kind=runner may only wake claude or codex CLIs; for cursor (or others) use "  # rules-lint: allow
                 "session-cron / product automations so ticks stay in that agent's own session"
             )
         entry = {

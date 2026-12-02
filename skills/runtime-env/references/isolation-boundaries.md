@@ -18,7 +18,7 @@ hostname or vendor brand.
 | `POLICY_REPO_VENV` | Meaning |
 |--------------------|---------|
 | `here` | Build the canonical repo `./.venv` in this shell (bare host without docker, or inside a container). |
-| `require-container` | Host has Docker/Podman; `setup_venv.sh` refuses to install on the host so the control plane stays clean. Enter a lab/research container and run setup there. Override: `SETUP_VENV_ALLOW_HOST=1`. |
+| `require-container` | Host has Docker/Podman; `setup_venv.sh` refuses to install on the host so the control plane stays clean. Enter a lab/research container and run setup there. Override: `SETUP_VENV_ALLOW_HOST=1`. | <!-- rules-lint: allow -->
 
 Rule of thumb: **if the machine already has a container runtime, use it** — do not layer a second Python stack onto the host. If there is no docker/podman, installing on the host is allowed.
 
