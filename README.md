@@ -19,6 +19,9 @@ The first run may create `.venv` and download pinned frontend vendor libraries (
 1. **Steer in plain language** — topic choice, literature, experiments, coding, analysis, write-ups.
 2. **Watch the dashboard** — References, Labs, Wiki, Threads, and the task queue.
 3. **Answer when asked** — irreversible or judgment calls show up as Threads; reply there or in chat.
+   The agent must pass a consult-human gate before posting a question (is this worth your decision
+   for the research plan?). If not, it decides itself and keeps going. Details:
+   [`skills/thread-interaction`](skills/thread-interaction/SKILL.md).
 
 You do not need to memorize scripts or skill names. Say what you want; the agent follows `AGENTS.md` into the right workflow.
 

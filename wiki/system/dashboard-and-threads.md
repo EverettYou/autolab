@@ -57,6 +57,11 @@ scripts (or you tell an agent to run them).
 Threads are the researcher↔agent channel. Meta in `.auto-research/state.json`; messages in
 `.auto-research/threads/<id>.json`. Always use the script (or the dashboard, which calls it).
 
+Before an agent posts a `question`, it must pass the **consult-human gate** in
+`skills/thread-interaction` (rationale: `skills/thread-interaction/references/consult-human-gate.md`):
+if the options would not substantively change the research plan, the agent decides itself and does
+not open the Thread.
+
 ```bash
 M=".venv/bin/python skills/thread-interaction/scripts/thread_interaction.py"
 ```

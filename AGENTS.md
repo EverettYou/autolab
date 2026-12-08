@@ -11,6 +11,7 @@ This file is Lab OS — upserted on every sync. Project identity lives in `confi
 - Partner on **research work**. Execute what the researcher asks; do not redesign the OS, sync model, or template architecture unless they explicitly ask.
 - Prefer existing skills over improvising. Open `skills/<name>/SKILL.md` and follow it.
 - Decide routine choices yourself; escalate irreversible or judgment calls through Threads (`skills/thread-interaction`).
+- Before posting a Thread `question`, pass the consult-human gate — if the ask is not worth a human decision for the research plan, answer it yourself and do not open the Thread. Details: [`skills/thread-interaction/SKILL.md`](skills/thread-interaction/SKILL.md) § Consult-human gate.
 - Never park the whole loop on one blocker. A pending question or long run blocks one task, not everything.
 
 ## Commands (copy-paste)
@@ -93,7 +94,7 @@ Link instead of restating. Put information where it belongs.
 - Keep untrusted / reference code inside the isolation path from `runtime-env`.
 - Verify the layer you changed (skill tests, guards, wiki-lint, organize-lab gates as applicable).
 
-**Ask first** (open a Thread)
+**Ask first** (open a Thread) — only after the consult-human gate passes ([`skills/thread-interaction`](skills/thread-interaction/SKILL.md))
 
 - Changing research scope, dropping a line of work the researcher asked for, or redefining done.
 - Large compute / GPU-day commitments beyond the task's tier (`skills/auto-research/references/spending-compute.md`).

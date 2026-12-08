@@ -1,0 +1,49 @@
+# Consult-human gate (rationale)
+
+Procedure: parent [`SKILL.md`](../SKILL.md) § Consult-human gate. This note is the why; keep
+AGENTS.md / consumer READMEs to a one-line principle that links the skill.
+
+## Purpose
+
+Auto-research exists to **advance the research plan**: decidable evidence on questions that matter.
+Side work (verification, benchmarks, packaging) supports that; it is not a license to chase
+self-imposed exactness until a human must pick among near-identical options.
+
+Tolerance is part of research competence. If ordinary resampling or equivalent operational choices
+would not change the claim, decide — do not escalate housekeeping to a Thread.
+
+## What is worth stopping for
+
+Ask only when **at least one** holds:
+
+1. **Program fork** — options send the lab down meaningfully different programs (different claim,
+   different main-line experiment, drop/replace a line the researcher ordered).
+2. **Irreversible or expensive loss** — hard-to-regenerate artifacts; external systems; credentials;
+   commitments beyond the task’s compute tier.
+3. **Only a human can act** — host relaunch, secrets, tool-permission allows (state exactly what to run).
+4. **True underdetermination on a main-line claim** — evidence does not decide, **and** the branches
+   change what “done” means for the active deliverable.
+
+Do **not** stop for near-tied operational choices, self-set exact bars that do not change the
+conclusion within ordinary tolerance, missing convenience artifacts when a regeneration /
+fresh-sample / already-scored path exists, or “confirm my default” when the default is already
+research-competent.
+
+## The five checks
+
+| # | Check | Fail ⇒ |
+|---|---|---|
+| 1 | **Stakes** — A vs B: concrete change to the research plan / active deliverable? | No → decide yourself |
+| 2 | **Main line vs side** — main question, or verification / benchmark / packaging? | Side + small stakes → decide yourself |
+| 3 | **Distinguishability** — outcomes scientifically distinguishable for the claim? | Nearly equivalent → decide yourself |
+| 4 | **Self-solvability** — standing procedure / PLAN / ordinary tolerance already decides? | Yes → decide yourself |
+| 5 | **Default** — obvious research-competent default if silent? | Take it unless (1)–(3) fork the program |
+
+Gate fails → do not open a `question`. Gate passes → full Options + Suggested + Default if silent;
+block only tasks that truly cannot proceed.
+
+## Worked anti-pattern
+
+Scientific verdict already in on the main paired suite; loop opens a no-default Thread whose options
+are near-equivalent housekeeping (exact artifact vs statistically equivalent fresh samples vs stop)
+on **side** polish work. That fails the gate: auto-answer and keep moving.

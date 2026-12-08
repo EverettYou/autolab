@@ -79,6 +79,28 @@ Decide routine choices yourself and continue: a configuration value, which candi
 naming, how to structure code, a small change of scope. Record the reasoning where the work lives (the
 lab's `PLAN.md` or `REPORT.md`, the commit message), not in a thread.
 
+### Consult-human gate (required)
+
+This is the control point for “should a human see this?” Rationale:
+[references/consult-human-gate.md](references/consult-human-gate.md).
+
+Before any agent `question`, score the ask:
+
+1. **Stakes** — If the human picks A vs B, what concrete change hits the research plan / active
+   deliverable? No substantive change → do not ask.
+2. **Main line vs side** — Is this the main research question, or verification / benchmark /
+   packaging side work? Side + small stakes → do not ask.
+3. **Distinguishability** — Are the outcomes of A and B scientifically distinguishable for the
+   claim at hand (not merely different housekeeping)? Nearly equivalent → do not ask.
+4. **Self-solvability** — Can standing procedure, PLAN criteria, or ordinary research tolerance
+   already decide? Yes → do not ask.
+5. **Default** — If you can name a research-competent default, take it (and record it where the
+   work lives) unless (1)–(3) truly fork the program. Never post a question with no default whose
+   only job is to wait.
+
+**If the gate fails: do not open or reply as `question`.** Choose yourself, record the choice in
+the lab / loop state, unblock any self-posed hold, keep moving.
+
 **Do not ask about landing — land.** Dirty or huge trees still go through `land.sh` onto
 `research/auto-<date>` (see `skills/git-workflow`, "When the tree is dirty or huge: land boldly").
 Opening a thread that offers "you commit vs the loop lands" is a skill miss: the answer is to land.
@@ -86,10 +108,11 @@ Opening a thread that offers "you commit vs the loop lands" is a skill miss: the
 **Do not ask about PRs or merging to `main`.** Land and push on `research/auto-*` only. The
 researcher merges when they choose; never escalate or remind.
 
-Ask the researcher when the choice is one of these:
+Ask the researcher when the gate passes **and** the choice is one of these:
 
 - **Scientific scope**: changing a research question or a lab's accepted claim, redefining what
-  counts as done for a program, dropping or replacing a line of work the researcher asked for.
+  counts as done for a program, dropping or replacing a line of work the researcher asked for —
+  when the branches are real program forks.
 - **Resources**: committing GPU-days beyond what a task's tier already implies, holding both
   GPUs for a long run, spending money or external credits.
 - **Safety and irreversibility**: deleting data, checkpoints, or results that cannot be regenerated
@@ -101,8 +124,8 @@ Ask the researcher when the choice is one of these:
   meanwhile; the thread records the need. Do **not** re-ask whether reference code may run in
   isolation — that is already project policy; ask only for the tool allow / a human `!`
   `run_attempt.sh` invocation, and always state why it was blocked and what to run next.
-- **A true judgment call**: the evidence does not decide, and the options lead to different
-  programs of work.
+- **A true judgment call on a main-line claim**: the evidence does not decide, and the options lead
+  to different programs of work.
 
 Test before asking: if the choice is wrong, can the next agent undo it cheaply, and would the
 researcher be unsurprised to read about it afterwards? If both, decide.
