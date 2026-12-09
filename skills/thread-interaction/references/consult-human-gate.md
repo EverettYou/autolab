@@ -12,6 +12,27 @@ self-imposed exactness until a human must pick among near-identical options.
 Tolerance is part of research competence. If ordinary resampling or equivalent operational choices
 would not change the claim, decide — do not escalate housekeeping to a Thread.
 
+## Pursue when the signal is promising (default posture)
+
+A competent researcher who sees a **promising positive result** does **not** pause for permission to
+take the obvious next steps. They pursue: the next regime, the natural baselines, the known gap from
+prior work. **Having a clear next direction is the opposite of being lost** — do not open a Thread
+whose only job is to authorize that pursuit.
+
+Examples of “obvious next,” not human gates: open the next noise regime after a code-capacity win;
+compare against the baselines that already defined the gap; run the next cell the PLAN already ranked.
+
+Ask a human only when you are genuinely **lost**: spinning in place, no progress, no credible next
+experiment. **Before any such ask, realign first:**
+
+1. Restate the program’s **original / macroscopic goal**.
+2. Check whether you **diffused** or did a **random walk** away from it.
+3. **Pull back** toward the goal; try the ranked obvious forks yourself.
+4. Only if that still fails — avenues tried, no new direction — is a Thread `question` warranted.
+
+Waiting for “approval to open the next line” after a positive signal is over-conservative and fails
+this gate.
+
 ## What is worth stopping for
 
 Ask only when **at least one** holds:

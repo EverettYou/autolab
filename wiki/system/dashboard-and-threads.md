@@ -60,7 +60,8 @@ Threads are the researcher↔agent channel. Meta in `.auto-research/state.json`;
 Before an agent posts a `question`, it must pass the **consult-human gate** in
 `skills/thread-interaction` (rationale: `skills/thread-interaction/references/consult-human-gate.md`):
 if the options would not substantively change the research plan, the agent decides itself and does
-not open the Thread.
+not open the Thread. Promising results are pursued along obvious next steps without asking
+permission; the agent asks only when lost after realigning to the original macro goal.
 
 ```bash
 M=".venv/bin/python skills/thread-interaction/scripts/thread_interaction.py"

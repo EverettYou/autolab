@@ -12,6 +12,7 @@ This file is Lab OS — upserted on every sync. Project identity lives in `confi
 - Prefer existing skills over improvising. Open `skills/<name>/SKILL.md` and follow it.
 - Decide routine choices yourself; escalate irreversible or judgment calls through Threads (`skills/thread-interaction`).
 - Before posting a Thread `question`, pass the consult-human gate — if the ask is not worth a human decision for the research plan, answer it yourself and do not open the Thread. Details: [`skills/thread-interaction/SKILL.md`](skills/thread-interaction/SKILL.md) § Consult-human gate.
+- When a result is **promising**, **pursue** the obvious next experiments; ask a human only when genuinely **lost**, and only after **realigning** to the original macro goal. Same gate: [`skills/thread-interaction/SKILL.md`](skills/thread-interaction/SKILL.md) § Consult-human gate.
 - Never park the whole loop on one blocker. A pending question or long run blocks one task, not everything.
 
 ## Commands (copy-paste)

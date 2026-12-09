@@ -84,6 +84,12 @@ lab's `PLAN.md` or `REPORT.md`, the commit message), not in a thread.
 This is the control point for “should a human see this?” Rationale:
 [references/consult-human-gate.md](references/consult-human-gate.md).
 
+**Default posture:** if a result is **promising**, **pursue** the obvious next experiments (next
+regime, natural baselines, known prior gaps). Do **not** stop to ask permission for those steps.
+Consult a human only when genuinely **lost** — and only after first **realigning** to the original
+macro goal (check diffusion / random walk, pull back, try ranked forks). Details in the rationale
+note § Pursue when the signal is promising.
+
 Before any agent `question`, score the ask:
 
 1. **Stakes** — If the human picks A vs B, what concrete change hits the research plan / active

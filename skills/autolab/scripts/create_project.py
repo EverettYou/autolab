@@ -242,7 +242,8 @@ opened on this repo:
 2. **Watch the dashboard** — References, Labs, Wiki, Threads, and the task queue.
 3. **Answer when asked** — decisions land in Threads; reply there or in chat. The agent must pass a
    consult-human gate before posting a question (is this worth your decision for the research plan?).
-   If not, it decides itself and keeps going. Details: [`skills/thread-interaction`](skills/thread-interaction/SKILL.md).
+   Promising results get pursued without waiting for permission on obvious next steps; the agent asks
+   only when lost after realigning to the goal. Details: [`skills/thread-interaction`](skills/thread-interaction/SKILL.md).
 
 You do not need skill names or scripts. Say what you want; the agent routes via `AGENTS.md`.
 

@@ -20,7 +20,8 @@ cross-link here rather than restating it.
    Threads (`skills/thread-interaction`).
 7. **Do not idle the machine on a Thread that should not have been opened.** Whether an ask is
    worth a human decision is decided in `skills/thread-interaction` (consult-human gate), not by
-   inventing extra stop rules here.
+   inventing extra stop rules here. Promising signal → pursue the next experiment; do not spend
+   wall-clock waiting for permission to take an obvious step.
 
 ## Who uses this
 
