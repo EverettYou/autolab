@@ -71,7 +71,10 @@ than taking the first:
 Break ties by role: `reproducer`, then `integrator`, then `auditor`, then `scout`, then `maintain`;
 `auto` items take the rank of the lab step their body implies; `all` items are composite — score
 them by the Goal / Done when, not by a pre-assigned role. When nothing in the task list is
-runnable, do the repository duties of a supervisor tick (`maintain`) and refill the task list.
+runnable, do the repository duties of a supervisor tick (`maintain`) and refill the task list —
+including the **project-plan gap check** in [supervisor.md §Replan](supervisor.md#replan). Do not
+set `next_action` to wait/Idle parking ([idle.md](idle.md#soft-idle-is-forbidden)). An incomplete
+active lab or integration gate that matches a named blocker counts as a candidate.
 
 ## Dispatch
 

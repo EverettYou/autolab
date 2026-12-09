@@ -46,11 +46,14 @@ schedule. Full procedure (same-chat vs headless, Codex desktop, cadence):
    [references/idle.md](references/idle.md) (lift → `$L start`; unchanged → end; do not load full
    research context). Else list open Threads; researcher replies first.
 2. **Kind** — honor `suggested_kind` from status / runner prompt (table below). When
-   `forced: true`, that kind is mandatory. Then **Do** within ~30 min agent time (programs ≥15 min:
-   launch or harvest only).
+   `forced: true`, that kind is mandatory (for supervisor: full duty order in
+   [references/supervisor.md](references/supervisor.md), then `log-action --kind supervisor`).
+   Then **Do** within ~30 min agent time (programs ≥15 min: launch or harvest only).
 3. **Record.** Filesystem handoff (`AGENTS.md`), then
    `$L log-action --summary "<research|supervisor>: …" --next "…" [--kind research|supervisor]`.
    Supervisor summaries (prefix `supervisor:` or `--kind supervisor`) update `last_supervisor_at`.
+   `next_action` while `running` must be an executable step — **not** soft-idle wait language
+   ([references/idle.md](references/idle.md#soft-idle-is-forbidden)); writers reject it.
 4. **Land.** `$L validate` (+ `thread_interaction.py validate` if threads changed); guards `land`
    bundle if governed files changed; `skills/git-workflow` with
    `auto(research|supervisor): …`. Exit 2/3 do not block.
@@ -58,12 +61,13 @@ schedule. Full procedure (same-chat vs headless, Codex desktop, cadence):
    `[auto] <research|supervisor> | step=… | files=… | next=…`.
 
 Every tick lands a real artifact (never park). Two consecutive ticks without a substantive commit =
-stall → supervisor.
+stall → supervisor. Soft-idle (`next_action` parks on “wait for …” while `status=running`) is
+forbidden — enter formal `$L idle` or keep working.
 
 | Kind | When |
 |---|---|
 | **idle-probe** | `status` is `idle` (`suggested_kind` forced) |
-| **supervisor** | **forced** when ≥~60 min since `last_supervisor_at` (or never), empty runnable task list + no deliverable, or stall; also when a lab or a reproduction finished, thread closed, or asked |
+| **supervisor** | **forced** when ≥~60 min since `last_supervisor_at` (or never), empty runnable task list + no deliverable, or stall; also when a lab or a reproduction finished, thread closed, or asked. Forced ticks must not no-op as “still waiting.” |
 | **research** | default when `suggested_kind` is research (not forced); research-*step* choice stays heuristic via router |
 
 ## Research tick
@@ -92,7 +96,8 @@ Role boundaries and GPU-free defaults: [router.md](references/router.md#role-bou
 
 Duty order: **follow-up → scan → ingest → replan → reroute → set-next**. Execute
 [references/supervisor.md](references/supervisor.md) (checklists live only there). Same artifact
-standard as a research tick.
+standard as a research tick. After CONCLUDE of a line, replan includes a **project-plan gap check**
+before any wait; empty queue → refill from standing Aims / incomplete labs, not soft-idle.
 
 ## Active deliverable
 

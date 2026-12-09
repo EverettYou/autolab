@@ -18,7 +18,7 @@ under a shared lock.
 |---|---|
 | `status` | `running`, `paused`, or `idle` |
 | `active_deliverable` | lab + summary + acceptance criteria, or null |
-| `next_action` | concrete next step string |
+| `next_action` | concrete next step string (while `running`: no soft-idle wait/Idle parking — see `idle.md`) |
 | `last_action` | last logged tick summary |
 | `last_supervisor_at` | ISO-8601 UTC of last supervisor `log-action`, or null |
 | `idle` | null unless status is idle — reason, lift condition, fingerprint |
@@ -26,10 +26,12 @@ under a shared lock.
 | `threads` | ordered Thread meta only; messages in `.auto-research/threads/<id>.json` → `{"messages":[…]}` |
 
 `status` prints `suggested_kind` (`kind`, `forced`, `reason`). The runner embeds the same signal in
-its wake prompt. When `forced` is true, the agent must run that kind. Forces: idle status →
-`idle-probe`; ≥60 min since `last_supervisor_at` (or never); empty unblocked queue with no
-deliverable; stall (>2 h without `last_action` while running). Research-step choice inside a
-research tick stays heuristic.
+its wake prompt. When `forced` is true, the agent must run that kind (supervisor force → full
+supervisor duty + `log-action --kind supervisor`, not a “still waiting” research no-op). Forces:
+idle status → `idle-probe`; ≥60 min since `last_supervisor_at` (or never); empty unblocked queue
+with no deliverable; stall (>2 h without `last_action` while running). Research-step choice inside
+a research tick stays heuristic. `set-next` / `log-action --next` refuse soft-idle `next_action`
+text while `status` is `running`.
 
 Each task has `id`, `title`, `for`, `gpu`, `time`, `blocked_on`, `related_labs`, `added`.
 

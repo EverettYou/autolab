@@ -49,6 +49,12 @@ TIME_TIERS = ("0", "1min", "5min", "15min", "30min", "1hr", "2hr", "4hr", "8hr",
 REPEATED_TICK_IDLE_AFTER = 5
 # Soft cadence: after this many minutes without a supervisor tick, status/runner force one.
 SUPERVISOR_MAX_MINUTES = 60
+# Soft-idle: parking language in next_action while status is running (see references/idle.md).
+SOFT_IDLE_NEXT = re.compile(
+    r"(?is)^\s*(?:idle\b[:\s].*|wait(?:ing)?\s+for\b.*|"
+    r"(?:continue\s+to\s+)?wait\b.*|"
+    r"no\s+action\b.*(?:wait|until|for)\b.*)$"
+)
 SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 OWNER_SLUG = re.compile(r"^[a-z][a-z0-9-]{0,31}$")
 LAB_ID = re.compile(r"^\d{4}-\d{2}-\d{2}-[A-Za-z0-9][A-Za-z0-9._-]*$")
@@ -233,6 +239,12 @@ def check(root: Path, data: object) -> tuple[list[str], list[str]]:
         problems.append("updated must be an ISO-8601 UTC timestamp like 2026-01-31T09:00:00Z")
     if not isinstance(data["next_action"], str) or not data["next_action"].strip():
         problems.append("next_action must be a concrete, non-empty sentence")
+    elif data["status"] == "running" and soft_idle_next_action(data["next_action"]):
+        problems.append(
+            "next_action looks like soft-idle while status is running "
+            "(use `$L idle --reason … --lift-when …` or set a concrete executable step; "
+            "see skills/auto-research/references/idle.md#soft-idle-is-forbidden)"
+        )
 
     deliverable = data["active_deliverable"]
     if deliverable is not None:
@@ -683,6 +695,29 @@ def fits(item: dict, tier: str) -> bool:
     return GPU_TIERS.index(item["gpu"]) <= GPU_TIERS.index(tier)
 
 
+def soft_idle_next_action(text: str) -> bool:
+    """True when next_action parks the loop instead of naming an executable step."""
+    if not isinstance(text, str) or not text.strip():
+        return False
+    return bool(SOFT_IDLE_NEXT.match(text.strip()))
+
+
+def reject_soft_idle_next(state: dict, text: str | None) -> None:
+    """Raise if setting next_action would soft-idle while remaining running."""
+    if text is None:
+        return
+    cleaned = text.strip()
+    if not cleaned:
+        return
+    if state.get("status") == "running" and soft_idle_next_action(cleaned):
+        raise StateError(
+            "refusing soft-idle next_action while status is running: "
+            f"{cleaned!r}. Enter formal idle with `$L idle --reason … --lift-when …`, "
+            "or set a concrete research/supervisor step "
+            "(skills/auto-research/references/idle.md#soft-idle-is-forbidden)"
+        )
+
+
 def idle_fingerprint(root: Path, state: dict) -> dict:
     """Cheap snapshot for the next idle probe — compare without loading the full research context."""
     threads = read_threads(root, state)
@@ -764,6 +799,12 @@ def cmd_status(root: Path, args: argparse.Namespace) -> dict:
     unblocked = [i for i in state["tasks"] if i["blocked_on"] is None]
     if state["status"] == "running" and not unblocked and state["active_deliverable"] is None:
         notes.append("no unblocked task and no deliverable: refill the tasks in a supervisor tick")
+    if state["status"] == "running" and soft_idle_next_action(state.get("next_action") or ""):
+        notes.append(
+            "SOFT-IDLE: next_action parks the loop while status is running — clear it with a "
+            "concrete step or `$L idle --reason … --lift-when …` (idle.md); forced supervisor must "
+            "replan, not wait"
+        )
     suggestion = suggested_tick_kind(
         state,
         supervisor_max_minutes=args.supervisor_max_min,
@@ -942,6 +983,7 @@ def cmd_set_next(root: Path, args: argparse.Namespace) -> dict:
         raise StateError("next_action must be a concrete sentence")
 
     def change(state, files):
+        reject_soft_idle_next(state, text)
         state["next_action"] = text
         return {"next_action": text}
     return mutate(root, change)
@@ -971,6 +1013,8 @@ def cmd_log_action(root: Path, args: argparse.Namespace) -> dict:
 
     def change(state, files):
         stamp = now()
+        if args.next:
+            reject_soft_idle_next(state, args.next)
         state["last_action"] = {"at": stamp, "summary": summary}
         if kind == "supervisor":
             state["last_supervisor_at"] = stamp

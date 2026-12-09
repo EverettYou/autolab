@@ -104,7 +104,9 @@ and integration records (`wiki/records/audits/`, `wiki/records/integrations/`), 
    - BROADEN to an adjacent untested question: another code family, regime, or method.
    - PIVOT when an assumption broke: the noise model, the baseline, or the premise.
    - CONCLUDE when a contribution, or a coherent negative result, is solid: close that thread of
-     work and name what comes next. The loop itself never concludes.
+     work and name what comes next. The loop itself never concludes. **After CONCLUDE**, the
+     **replan** step must run a **project-plan gap check** (below) before any wait or idle: closing
+     one line is not permission to park the program.
 
    Write each line concretely enough that the next step can queue it without reinterpretation
    ("DEEPEN pedagogical QOS statevector ridge vs classical baseline on fixed synthetic data", not
@@ -117,6 +119,19 @@ Refresh the task list from synthesis direction and current evidence.
 1. **Hygiene.** Delete finished, stale, and dropped items (`task done`). Merge duplicates. Rewrite
    vague bodies as an imperative with done criteria. Remove resource conditions written as
    blockers. Re-tier `time` from measured runtimes. Reorder by value (`task move`).
+1b. **Project-plan gap check (required when the runnable queue is empty, or right after CONCLUDE).**
+    Read the standing program docs that apply to this lab (`wiki/project/research-scope.md`, the
+    active Project / Aim plan under `wiki/records/sources/` or `wiki/thesis.md`, and the latest
+    synthesis Decision log). List Aims / steps still open versus what labs have settled. For each
+    open gap that this loop can advance without a new researcher decision, **queue a concrete
+    task** (`auto` / `integrator` / `scout` / …). Prefer finishing an **incomplete active lab** or
+    integration gate that already names the gap over inventing a side quest. Only if every remaining
+    gap is truly blocked on a Thread or an irreplaceable external act may you proceed toward formal
+    idle ([idle.md](idle.md)) — never soft-idle via `next_action`.
+1c. **External-owner / “other session” blockers.** If work was deferred to another agent or session,
+    verify progress on disk. An incomplete lab / gate matching that blocker is **this loop’s
+    runnable work** unless a Thread assigns it elsewhere. If the owner is silent, reclaim or open a
+    Thread; do not set `next_action` to “wait for them.”
 2. **Direction into items.** Search the wiki before turning a new Decision log line or open question
    into a task:
 
@@ -137,7 +152,8 @@ Refresh the task list from synthesis direction and current evidence.
 4. **Audit seed.** When the task list lacks runnable work and a promoted algorithm has never been
    audited, add an item
    `for: auditor`.
-5. **Refill with lenses** when the task list has no runnable work, using two to four of:
+5. **Refill with lenses** when the task list has no runnable work **after** the project-plan gap
+   check, using two to four of:
    - baseline gap: where the anchors leave performance on the table;
    - what changed: an old dismissal that is now feasible (faster simulation, a GPU, released weights);
    - cross-pollination: an adjacent technique with a structural fit;
@@ -162,13 +178,17 @@ a supervisor response:
 - the same `next_action` or the same top item for three ticks with no artifact;
 - the same step failing twice with the same error;
 - a detached run whose log has not advanced within its logging cadence;
-- an item whose `time` was raised or which was split twice.
+- an item whose `time` was raised or which was split twice;
+- soft-idle language in `next_action` while `status` is `running` (must clear or enter formal idle);
+- `suggested_kind` forced supervisor but the latest `log-action` was a research no-op (“no action”,
+  “still waiting”, “continue to wait”).
 
 Response: stop repeating the step. Write what was tried and what failed into the item's body, then
-change the approach: split the item, shrink the setting, take a different item, or, when the way
-forward is a real decision, ask through `skills/thread-interaction` and continue elsewhere. After
-two ticks in a row lost to overlap with another writer, the third takes disjoint work (a reference
-to find, a reproduction, a refactor).
+change the approach: split the item, shrink the setting, take a different item, run the **project-plan
+gap check**, or, when the way forward is a real decision, ask through `skills/thread-interaction`
+and continue elsewhere. After two ticks in a row lost to overlap with another writer, the third takes
+disjoint work (a reference to find, a reproduction, a refactor). **Do not** “wait another tick” as the
+response.
 
 ## Set-next
 
@@ -179,3 +199,9 @@ Hand off to the next research tick.
 - Set `next_action` to one concrete research step, the one the next research tick should take, and
   log the tick: `$L log-action --summary "supervisor: ..." --next "..." --kind supervisor`
   (updates `last_supervisor_at`; the `supervisor:` summary prefix alone also counts).
+- **Forced supervisor:** when `$L status` / the runner prompt says `suggested_kind=supervisor` with
+  `forced=true`, this tick **must** run the full duty order and `log-action` with `--kind supervisor`
+  (or a `supervisor:` summary). A research-shaped “still waiting / no action” log does **not** clear
+  the force and is a skill miss.
+- **No soft-idle:** `next_action` while `running` must not be wait/Idle parking language
+  ([idle.md](idle.md#soft-idle-is-forbidden)); use `$L idle` if seek-work truly failed.

@@ -457,6 +457,23 @@ def test_suggested_tick_kind_forces_supervisor_and_idle(root, capsys):
     assert suggestion == {"kind": "idle-probe", "forced": True, "reason": "status is idle"}
 
 
+def test_soft_idle_next_action_rejected_while_running(root, capsys):
+    run(root, "start", "--summary", "Loop started.")
+    run(root, "log-action", "--summary", "supervisor: baseline.", "--kind", "supervisor")
+    add(root, "Keep queue non-empty")
+    bad = "Idle: wait for trapcal platform progress or researcher instruction"
+    run(root, "set-next", "--text", bad, expect=1)
+    run(root, "log-action", "--summary", "research: nothing to do.", "--next", bad, expect=1)
+    run(root, "set-next", "--text", "Advance the incomplete platform lab PLAN and smoke.")
+    assert stored(root)["next_action"].startswith("Advance the incomplete")
+    # Hand-edited soft-idle must fail validate while running.
+    state = stored(root)
+    state["next_action"] = bad
+    problems = loop_state.validate(root, state)
+    assert any("soft-idle" in p for p in problems), problems
+    assert loop_state.soft_idle_next_action(bad)
+
+
 def test_loop_runner_prompt_embeds_suggested_kind(root):
     runner_path = Path(__file__).resolve().parents[1] / "scripts" / "loop_runner.py"
     spec_r = importlib.util.spec_from_file_location("loop_runner", runner_path)
