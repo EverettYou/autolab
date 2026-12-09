@@ -70,6 +70,7 @@ layout validate. Root may hold **only** those required files plus `.gitignore` â
 | `data/` | Bulky generated data (repo-gitignored) |
 | `checkpoints/` | Weights (manifests tracked; heavy blobs ignored) |
 | `logs/` | Run logs / pids (repo-gitignored) |
+| `artifacts/` | Durable deliverables (HTML demos, preview media, export packs) |
 
 ### `parents` and catalog
 

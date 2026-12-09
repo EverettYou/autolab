@@ -78,6 +78,7 @@ Lab root may hold **only** those files (no per-lab `README.md`, no loose `.py` /
 | `data/` | Bulky generated data (repo-gitignored) |
 | `checkpoints/` | Weights (manifests tracked; heavy blobs ignored) |
 | `logs/` | Run logs / pids (repo-gitignored) |
+| `artifacts/` | Durable deliverables (HTML demos, preview media, export packs) |
 
 A lab with only the required files is valid. Cited paths in `REPORT.md` must exist when claimed.
 
@@ -108,7 +109,8 @@ one lab, or none. Do not append to any labs-wide results ledger. Before `stage: 
 
 - Everything the lab writes stays inside its directory and the legal tree above: code in
   `scripts/`, other Markdown in `notes/`, cited outputs in `results/` and `figures/`, bulky
-  outputs in `data/`, weights in `checkpoints/`, logs in `logs/`. Nothing else goes in the lab root.
+  outputs in `data/`, weights in `checkpoints/`, logs in `logs/`, durable deliverables in
+  `artifacts/`. Nothing else goes in the lab root.
 - Start every entry point in `scripts/` with a docstring that says what it does and how to call it,
   and find the lab with `LAB = Path(__file__).resolve().parents[1]`.
 - Import shared lab helpers from `labs/_tools/` (`paths`, `progress`; see `labs/_tools/README.md`) instead of

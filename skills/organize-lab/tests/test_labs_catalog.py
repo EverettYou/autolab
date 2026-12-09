@@ -148,6 +148,17 @@ class ValidateTests(CatalogTestCase):
             ],
         )
 
+    def test_artifacts_directory_is_allowed(self) -> None:
+        lab = self.make_lab("2026-09-25-alpha")
+        art = lab / "artifacts"
+        art.mkdir()
+        (art / "demo.html").write_text("<html></html>\n", encoding="utf-8")
+        (art / "preview.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+        problems = MODULE.layout_problems(lab, tracked={"artifacts/demo.html", "artifacts/preview.png"})
+        self.assertEqual(problems, [])
+        _, findings = MODULE.validate_lab(lab, tracked={"artifacts/demo.html", "artifacts/preview.png"})
+        self.assertEqual([f.message for f in findings if f.kind == "layout"], [])
+
     def test_files_in_the_wrong_directory_are_errors(self) -> None:
         lab = self.make_lab("2026-09-25-alpha")
         tracked = {

@@ -32,6 +32,8 @@ labs/<YYYY-MM-DD-slug>/
   data/         bulky generated data: samples, predictions, buffers (ignored)
   checkpoints/  model weights: manifests tracked, blobs ignored
   logs/         run logs and pid files (ignored)
+  artifacts/    durable lab deliverables (HTML demos, preview media, export packs); not
+                training checkpoints, not bulky sample streams, not small cited results JSON
 ```
 
 The lab root holds exactly `lab.json`, `PLAN.md`, `REPORT.md`, and optionally `.gitignore`. Each
@@ -61,8 +63,9 @@ When optional dirs exist, everything else has one place:
 - No status, to-do, or loop-state documents: state is `lab.json`, open work is the `.auto-research`
   task list, and decisions for the researcher are discussion threads.
 - A directory that fits none of the above goes under `data/<name>/` (generated), `configs/<name>/`
-  (inputs), or `notes/` (documents). An old sub-experiment folder that holds its own code moves
-  whole to `scripts/<name>/`, so its relative paths keep working.
+  (inputs), `notes/` (documents), or `artifacts/` (durable deliverables such as demos and export
+  packs). An old sub-experiment folder that holds its own code moves whole to `scripts/<name>/`, so
+  its relative paths keep working.
 - Shared helpers live in `labs/_tools/` (`paths`, `progress`; see `labs/_tools/README.md`). Import them
   instead of copying or hand-building output directories (`from paths import lab_output, …`).
 

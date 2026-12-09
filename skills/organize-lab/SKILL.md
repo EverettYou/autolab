@@ -67,9 +67,10 @@ have template `REPORT.md`; a lab must pass report lint before `complete`.
 `labs_catalog.py validate` also checks each lab against the layout: only the four root files, both
 documents present, known directory names, every tracked file in the directory its type belongs to
 (figures in `figures/`, other Markdown in `notes/`, logs in `logs/`, arrays in `data/`, code in
-`scripts/`; a TeX document in `notes/` may keep its build files beside it, and a folder under
-`scripts/` is an old sub-experiment with its own layout), and no file over 1 MB in a tracked
-`results/` or `figures/`. The `land` guard bundle runs it, so a misplaced file blocks a landing. When files sit in the wrong place, let the tidy tool move them:
+`scripts/`, durable deliverables in `artifacts/`; a TeX document in `notes/` may keep its build
+files beside it, and a folder under `scripts/` is an old sub-experiment with its own layout), and
+no file over 1 MB in a tracked `results/` or `figures/`. The `land` guard bundle runs it, so a
+misplaced file blocks a landing. When files sit in the wrong place, let the tidy tool move them:
 
 ```bash
 python3 skills/organize-lab/scripts/lab_layout.py tidy <lab-id>           # show the moves

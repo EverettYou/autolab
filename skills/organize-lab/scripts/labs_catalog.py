@@ -45,7 +45,10 @@ PLAN = "PLAN.md"
 REPORT = "REPORT.md"
 LEGACY_REPORT = "report.md"
 ROOT_FILES = ("lab.json", PLAN, REPORT, ".gitignore")
-LAB_DIRS = ("notes", "scripts", "configs", "tests", "results", "figures", "data", "checkpoints", "logs")
+LAB_DIRS = (
+    "notes", "scripts", "configs", "tests", "results", "figures", "data", "checkpoints", "logs",
+    "artifacts",
+)
 TRACKED_OUTPUT_DIRS = ("results", "figures")
 TRANSIENT = frozenset({"__pycache__", ".pytest_cache", ".ipynb_checkpoints", ".mypy_cache", ".ruff_cache", ".DS_Store"})
 MAX_TRACKED_BYTES = 1 << 20
@@ -53,8 +56,8 @@ MAX_TRACKED_BYTES = 1 << 20
 LEGACY_REFERENCE_IDS = frozenset({"main"})
 
 # What each lab directory may hold, by suffix (report-contract.md, Layout). A file that breaks its
-# directory's rule gets the destination below; data/ holds anything, and a folder directly under
-# scripts/ is an old sub-experiment that keeps its own layout.
+# directory's rule gets the destination below; data/ and artifacts/ hold anything (not listed here),
+# and a folder directly under scripts/ is an old sub-experiment that keeps its own layout.
 _IMAGES = frozenset({".png", ".svg", ".jpg", ".jpeg", ".gif"})
 _CODE = frozenset({".py", ".sh", ".bash", ".jl", ".ipynb", ".sage", ".g"})
 _DOCS = frozenset({".md", ".tex", ".bib", ".rst"})
