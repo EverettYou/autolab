@@ -273,9 +273,16 @@ def job_payload(job):
 
 def build(project, main):
     revision = selected_source(project, main)['revision']
-    from .notes import source_path
+    from .notes import latexmk_pdf_mode, source_path
     kind = source_kind(source_path(project_directory(project))) or 'latex'
-    detail = 'Compiling with Typst' if kind == 'typst' else 'Compiling with XeLaTeX'
+    if kind == 'typst':
+        detail = 'Compiling with Typst'
+    else:
+        try:
+            _, engine_label = latexmk_pdf_mode()
+        except ValueError:
+            engine_label = 'LaTeX'
+        detail = f'Compiling with {engine_label}'
     with jobs_lock:
         if any(job['state'] == 'running' for job in jobs.values()):
             raise NoteConflict('A note compile is already running.')
@@ -289,11 +296,15 @@ def build(project, main):
     def run():
         try:
             result = compile_note(project, revision, job['cancel'])
+            engine = result.get('engine') or ('Typst' if kind == 'typst' else 'LaTeX')
             final = {'state': 'succeeded' if result['ok'] else 'failed',
                      'log': result.get('log', ''),
-                     'detail': 'Compiled' if result['ok'] else 'Compilation failed',
+                     'detail': f'Compiled with {engine}' if result['ok'] else f'Compilation failed ({engine})',
                      'result': {'main': main, 'path': result['path'].removeprefix('notes/'),
-                                'kind': result.get('kind') or kind}
+                                'kind': result.get('kind') or kind,
+                                'pdf_sha256': result.get('pdf_sha256'),
+                                'file_revision': result.get('file_revision'),
+                                'engine': engine}
                      if result['ok'] else None}
         except BuildCancelled as error:
             final = {'state': 'cancelled', 'detail': str(error)}

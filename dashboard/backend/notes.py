@@ -215,6 +215,31 @@ def _find_latexmk() -> str | None:
     return str(mac) if mac.is_file() else None
 
 
+def _tex_binary(name: str) -> str | None:
+    found = shutil.which(name)
+    if found:
+        return found
+    mac = Path('/Library/TeX/texbin') / name
+    return str(mac) if mac.is_file() else None
+
+
+def latexmk_pdf_mode() -> tuple[str, str]:
+    """Pick a latexmk PDF engine that is actually installed.
+
+    Prefer pdfLaTeX (matches typical note Makefiles). Fall back to XeLaTeX / LuaLaTeX
+    when pdfLaTeX is missing so machines with only those toolchains still compile.
+    """
+    if _tex_binary('pdflatex'):
+        return '-pdf', 'pdfLaTeX'
+    if _tex_binary('xelatex'):
+        return '-xelatex', 'XeLaTeX'
+    if _tex_binary('lualatex'):
+        return '-lualatex', 'LuaLaTeX'
+    raise ValueError(
+        'Install latexmk plus pdfLaTeX, XeLaTeX, or LuaLaTeX to compile .tex notes locally.'
+    )
+
+
 def compile_note(note_id, revision, cancel=None):
     if not build_lock.acquire(blocking=False):
         raise NoteConflict('A note is already compiling. Try again when it finishes.')
@@ -230,6 +255,7 @@ def compile_note(note_id, revision, cancel=None):
         cache.mkdir(exist_ok=True)
         with TemporaryDirectory(prefix='compile-', dir=cache) as temp:
             work = Path(temp)
+            engine_label = 'Typst'
             if kind == 'typst':
                 engine = _find_typst()
                 if not engine:
@@ -240,22 +266,24 @@ def compile_note(note_id, revision, cancel=None):
                     work, cancel,
                 )
             else:
-                engine = _find_latexmk()
-                if not engine:
-                    raise ValueError('Install latexmk and XeLaTeX to compile notes locally.')
+                latexmk = _find_latexmk()
+                if not latexmk:
+                    raise ValueError('Install latexmk to compile notes locally.')
+                mode, engine_label = latexmk_pdf_mode()
                 name = prepare_latex_source(source, before['text'], work)
-                code, log = run_latex([engine, '-norc', '-xelatex', '-latexoption=-no-shell-escape',
+                code, log = run_latex([latexmk, '-norc', mode, '-latexoption=-no-shell-escape',
                                       '-interaction=nonstopmode', '-halt-on-error', '-file-line-error',
                                       '-latexoption=-synctex=1', name], work, cancel)
             atomic_write(cache / 'last-build.log', log.encode('utf-8'))
             candidate = work / 'main.pdf'
             if code or not candidate.is_file():
-                return {'ok': False, 'log': log}
+                return {'ok': False, 'log': log, 'engine': engine_label}
             if candidate.stat().st_size > FILE_LIMIT:
-                return {'ok': False, 'log': log + '\nThe output exceeds the dashboard PDF size limit.'}
+                return {'ok': False, 'log': log + '\nThe output exceeds the dashboard PDF size limit.',
+                        'engine': engine_label}
             raw = candidate.read_bytes()
             if not (raw.startswith(b'%PDF-') and raw.rstrip().endswith(b'%%EOF')):
-                return {'ok': False, 'log': log + '\nInvalid PDF output.'}
+                return {'ok': False, 'log': log + '\nInvalid PDF output.', 'engine': engine_label}
             # Always publish as main.pdf next to the project entry source.
             target = source.parent / 'main.pdf'
             with source_lock:
@@ -270,7 +298,18 @@ def compile_note(note_id, revision, cancel=None):
                 if kind == 'latex' and sync.is_file():
                     atomic_write(cache / 'main.synctex.gz', sync.read_bytes())
                     atomic_write(cache / 'synctex-revision', revision.encode())
-            return {'ok': True, 'path': target.relative_to(catalog.ROOT).as_posix(), 'log': log,
-                    'kind': kind}
+            digest = sha256(raw).hexdigest()
+            st = target.stat()
+            return {
+                'ok': True,
+                'path': target.relative_to(catalog.ROOT).as_posix(),
+                'log': log,
+                'kind': kind,
+                'engine': engine_label,
+                'pdf_sha256': digest,
+                'file_revision': sha256(
+                    f'{st.st_mtime_ns}:{st.st_size}:{target.name}'.encode()
+                ).hexdigest(),
+            }
     finally:
         build_lock.release()

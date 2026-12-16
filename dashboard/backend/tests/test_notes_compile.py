@@ -33,6 +33,18 @@ Hello EM.
     assert result["path"].endswith("Tiny/main.pdf")
 
 
+def test_latexmk_pdf_mode_prefers_pdflatex(monkeypatch):
+    from dashboard.backend import notes
+
+    monkeypatch.setattr(notes, "_tex_binary", lambda name: "/usr/bin/pdflatex" if name == "pdflatex" else None)
+    assert notes.latexmk_pdf_mode() == ("-pdf", "pdfLaTeX")
+    monkeypatch.setattr(notes, "_tex_binary", lambda name: "/usr/bin/xelatex" if name == "xelatex" else None)
+    assert notes.latexmk_pdf_mode() == ("-xelatex", "XeLaTeX")
+    monkeypatch.setattr(notes, "_tex_binary", lambda name: None)
+    with pytest.raises(ValueError, match="pdfLaTeX"):
+        notes.latexmk_pdf_mode()
+
+
 def test_compile_note_rejects_stale_revision(tmp_path, monkeypatch):
     from dashboard.backend import catalog, notes
 

@@ -35,6 +35,16 @@ async function refreshProjectRepairEdits(item,job){
 }
 const projectBuildTerminal=new Set(['succeeded','failed','cancelled','interrupted']);
 function projectBuildKey(item){return 'notes-paper-build:'+JSON.stringify([item.source,item.project]);}
+function compileFailureSummary(job){
+ const detail=job.detail||(job.state==='cancelled'?'Compilation stopped.':'Compilation failed.');
+ const lines=(job.log||'').split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+ const hint=lines.find(line=>/not found|Fatal Error|Emergency stop|^! |gave a non-zero error code|Package .+ Error/i.test(line));
+ return hint&&!detail.includes(hint)?`${detail}\n${hint}`:detail;
+}
+function openProjectBuildLog(item){
+ const log=item.layer.querySelector('.project-build-log');
+ if(log)log.hidden=false;
+}
 function paintProjectBuildNotice(item,text){
  const status=item.layer.querySelector('[data-project-build-state]');if(!status)return;
  if(item.compiling||item.buildFinishing){
@@ -58,7 +68,7 @@ function paintProjectBuild(item){
  paintProjectBuildNotice(item,text);
  const compile=layer.querySelector('[data-project-compile]');if(compile){compile.disabled=!!item.compiling;compile.innerHTML=icon(item.compiling?'hourglass-half':'play')+(item.compiling?' Compiling…':' Compile');}
  const stop=layer.querySelector('[data-project-stop]');if(stop){stop.hidden=!item.compiling;stop.disabled=!job?.cancellable||!!item.stopPending;}
- const logs=layer.querySelector('[data-project-log]');if(logs)logs.hidden=!job||(item.documentMode&&item.documentMode!=='latex'&&!item.compiling);
+ const logs=layer.querySelector('[data-project-log]');if(logs){logs.hidden=!job||(item.documentMode&&item.documentMode!=='latex'&&!item.compiling);logs.textContent=job?.state==='failed'?'View failed log':'View log';}
  const output=layer.querySelector('[data-project-log-output]');if(output&&job){const bottom=output.scrollHeight-output.scrollTop-output.clientHeight<35;const text=(job.log_truncated?'Earlier output omitted. Showing the latest log.\n':'')+(job.log||job.error||'Waiting for compiler output…')+(job.log&&job.error&&!job.error.startsWith('Compilation failed:')&&!job.log.includes(job.error)?'\n\n'+job.error:'');if(output.textContent!==text){output.textContent=text;if(bottom)output.scrollTop=output.scrollHeight;}}
  const pdfHost=layer.querySelector('.project-pdf-host');
  if(pdfHost&&!item.pdf&&(!item.documentMode||item.documentMode==='latex')){let placeholder=pdfHost.querySelector('[data-build-placeholder]');if(!placeholder){pdfHost.querySelectorAll(':scope > .empty').forEach(node=>node.remove());placeholder=document.createElement('div');placeholder.className='empty';placeholder.dataset.buildPlaceholder='';pdfHost.prepend(placeholder);}placeholder.hidden=!!item.compiling||!!item.buildFinishing;placeholder.textContent=job?.state==='failed'?'Compilation failed. Open View log for details.':'Compile to preview this document.';}
@@ -78,16 +88,31 @@ async function watchProjectBuild(item,{restore=false}={}){
     clearInterval(item.buildClock);item.stopPending=false;rememberProjectBuild(item);
     if(job.state==='succeeded'&&job.result){
      const result=job.result;
-     if(result.path&&!item.data.entries.some(e=>e.path===result.path)){item.data.entries.push({path:result.path,name:result.path.split('/').at(-1),extension:'.pdf',directory:false});renderProjectTree(item);renderMainTeXSelector(item);}
+     if(result.path){
+      const entry=item.data.entries.find(e=>e.path===result.path);
+      if(entry){if(result.file_revision)entry.file_revision=result.file_revision;}
+      else{item.data.entries.push({path:result.path,name:result.path.split('/').at(-1),extension:'.pdf',directory:false,file_revision:result.file_revision});renderProjectTree(item);renderMainTeXSelector(item);}
+     }
      invalidateProjectList(item.workspace);
-     if(!restore&&result.main===item.data.main&&item.documentMode==='latex'){
-      if(result.reused_pdf&&result.pdf_sha256&&item.pdf&&item.pdfPath===result.path&&item.pdfHash===result.pdf_sha256){
+     if(!restore&&result.main===item.data.main&&(!item.documentMode||item.documentMode==='latex')){
+      const sameBytes=result.pdf_sha256&&item.pdf&&item.pdfPath===result.path&&item.pdfHash===result.pdf_sha256;
+      if(result.reused_pdf&&sameBytes){
        if(item.buildSourceSerial===(item.sourceRevisionSerial||0))item.sourceSavedSincePreview=false;
       }else{
        const completeDetail=job.detail;job.detail='Loading the new PDF';paintProjectBuild(item);
-       await showProjectPDF(item,{...result,sourceSerial:item.buildSourceSerial,state:item.buildStatus.state});job.detail=completeDetail;
+       try{
+        await showProjectPDF(item,{...result,sourceSerial:item.buildSourceSerial,state:item.buildStatus.state});
+       }catch(error){
+        projectNotice(item,'Compiled, but the PDF preview could not be refreshed. '+error.message);
+       }
+       job.detail=completeDetail;
       }
      }
+    }else if(!restore&&(job.state==='failed'||job.state==='cancelled')){
+     // Failures used to only flash a 2s PDF-pane chip; with an old PDF still open
+     // that looked like a silent no-op. Keep a dismissible banner and open the log.
+     projectNotice(item,compileFailureSummary(job));
+     if(job.state==='failed')openProjectBuildLog(item);
     }
     item.buildFinishing=false;paintProjectBuild(item);if(item.compileQueued)scheduleProjectCompile(item);return;
    }
@@ -191,5 +216,5 @@ async function syncProjectPosition(item,direction){
 export {
   scheduleProjectCompile, refreshProjectRepairEdits, paintProjectBuildNotice, paintProjectBuild,
   rememberProjectBuild, watchProjectBuild, resumeProjectBuild, stopProjectBuild, compileProject,
-  syncProjectPosition, projectBuildTerminal, projectBuildKey,
+  syncProjectPosition, projectBuildTerminal, projectBuildKey, compileFailureSummary,
 };
