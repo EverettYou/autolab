@@ -158,12 +158,12 @@ function renderMainTeXSelector(item){
  const options=item.data.entries.filter(entry=>!entry.directory&&isProjectTeX(entry));
  const current=item.data.main||'';
  const currentEntry=options.find(entry=>entry.path===current);
- label.textContent=currentEntry?currentEntry.path.slice(item.project.length+1):(options.length?'Select main file':'No TeX files');
+ label.textContent=currentEntry?currentEntry.path.slice(item.project.length+1):(options.length?'Select main file':'No main source');
  menu.innerHTML=options.map(entry=>{
   const rel=entry.path.slice(item.project.length+1);
   const selected=entry.path===current;
   return `<li role="option" data-value="${esc(entry.path)}" aria-selected="${selected?'true':'false'}" class="${selected?'is-selected':''}"><button type="button">${esc(rel)}</button></li>`;
- }).join('')||'<li class="project-main-picker-empty">No TeX files</li>';
+ }).join('')||'<li class="project-main-picker-empty">No main source</li>';
  paintProjectMainBadge(item);
 }
 function closeMainTeXPicker(item){
@@ -266,7 +266,7 @@ async function showProjectSource(item,path,current){
   const ui=await import('/static/js/content.js');
   if(current===item.selectionRequest)layer.querySelector('.project-file-toolbar').hidden=item.workspace.editor_layout==='latex'&&doc.text!==undefined&&!['.md','.json'].includes(doc.extension);
   if(doc.text!==undefined){
-   draft.editor=ui.mountContent(host,{source:doc.text,format:doc.extension==='.md'?'markdown':doc.extension==='.json'?'json':'text',extension:isProjectTeX(doc)?'tex':doc.extension.slice(1),sourceMode:item.workspace.editor_layout==='latex'||!['.md','.json','.txt'].includes(doc.extension),sourceOnly:item.workspace.editor_layout==='latex'&&!['.md','.json'].includes(doc.extension),sourceTitle:path.slice(item.project.length+1),readOnly:!doc.editable,stateKey:item.source+':'+path,recoveryContext:{capture:()=>({revision:doc.revision,saved:draft.saved}),restore:value=>{if(value?.revision){doc.revision=value.revision;draft.saved=value.saved;}}},ariaLabel:'Source editor: '+doc.name,resolveResource:(href,image)=>workspaceResourceURL(item.source,path,href,image),onInput:text=>{draft.text=text;draft.changed=text!==draft.saved;updateProjectDirty(item,draft);scheduleProjectSourceSave(item,draft);},onSave:doc.editable?text=>saveProjectSource(item,draft,doc,path,text):null,onReload:()=>refreshProjectSource(item,draft,{review:true})});
+   draft.editor=ui.mountContent(host,{source:doc.text,format:doc.extension==='.md'?'markdown':doc.extension==='.json'?'json':'text',extension:isProjectTeX(doc)?(doc.extension==='.typ'?'typ':'tex'):doc.extension.slice(1),sourceMode:item.workspace.editor_layout==='latex'||!['.md','.json','.txt'].includes(doc.extension),sourceOnly:item.workspace.editor_layout==='latex'&&!['.md','.json'].includes(doc.extension),sourceTitle:path.slice(item.project.length+1),readOnly:!doc.editable,stateKey:item.source+':'+path,recoveryContext:{capture:()=>({revision:doc.revision,saved:draft.saved}),restore:value=>{if(value?.revision){doc.revision=value.revision;draft.saved=value.saved;}}},ariaLabel:'Source editor: '+doc.name,resolveResource:(href,image)=>workspaceResourceURL(item.source,path,href,image),onInput:text=>{draft.text=text;draft.changed=text!==draft.saved;updateProjectDirty(item,draft);scheduleProjectSourceSave(item,draft);},onSave:doc.editable?text=>saveProjectSource(item,draft,doc,path,text):null,onReload:()=>refreshProjectSource(item,draft,{review:true})});
    startProjectSourceSync(item,draft);
   }else if(doc.extension==='.pdf')draft.reader=ui.mountPDF(host,{pages:doc.pages,title:doc.name,stateKey:item.source+':'+path,url:workspaceURL('file',item.source,path)});
   else if(['.png','.jpg','.jpeg','.svg'].includes(doc.extension)){host.innerHTML=`<div class="project-image"><img src="${esc(workspaceURL('image',item.source,path))}" alt="${esc(doc.name)}"></div>`;}

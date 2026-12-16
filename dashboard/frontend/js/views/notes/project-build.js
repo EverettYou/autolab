@@ -1,6 +1,6 @@
 // Notes LaTeX compile, build watch, and SyncTeX position sync.
 import {
-  icon, toast, api, libraryURL, invalidateProjectList, isProjectTeX,
+  icon, toast, api, libraryURL, invalidateProjectList, isProjectTeX, projectMainPdf,
 } from './project-shared.js';
 import {
   projectNotice, updateProjectBuildState, showProjectPDF, showProjectSource,
@@ -129,7 +129,7 @@ async function stopProjectBuild(item){
 async function compileProject(item,{automatic=false}={}){
  if(item.fileBusy){projectNotice(item,'Wait for the file operation to finish before compiling.');return;}
  if(item.compiling||!automatic&&item.documentMode&&item.documentMode!=='latex')return;const main=item.data.main;
- if(!main){projectNotice(item,'Select the main TeX document before compiling.');return;}
+ if(!main){projectNotice(item,'Select the main document (.tex or .typ) before compiling.');return;}
  item.compileQueued=false;clearTimeout(item.autoCompileTimer);
  clearInterval(item.buildClock);item.buildClientStart=performance.now();item.buildClock=setInterval(()=>paintProjectBuild(item),1000);
  item.compiling=true;item.buildFinishing=false;item.buildStatus=null;item.stopPending=false;item.buildConnectionError=false;projectNotice(item,'');paintProjectBuild(item);
@@ -151,7 +151,7 @@ async function syncProjectPosition(item,direction){
  if(item.syncing||item.compiling)return;
  const reader=item.pdf,chosen=item.selected,selected=item.activeSource||item.selected,draft=item.documents.get(selected),main=item.data.main;
  if(!reader||!main){toast('Open a compiled PDF first.');return;}
- if(item.pdfPath!==main.replace(/\.(tex|txt)$/i,'.pdf')){toast('Open the PDF for the selected main TeX file first.');return;}
+ if(item.pdfPath!==projectMainPdf(main)){toast('Open the PDF for the selected main document first.');return;}
  const sequence=item.syncSequence=(item.syncSequence||0)+1,current=()=>item.syncSequence===sequence&&item.pdf===reader&&item.selected===chosen;
  item.syncing=true;item.layer.querySelectorAll('[data-project-sync]').forEach(button=>{button.disabled=true;button.setAttribute('aria-busy','true')});
  try{

@@ -7,6 +7,8 @@ __pycache__/
 *.nbi
 *.tar
 *.tar.gz
+# Notes workbench stack (see dashboard/frontend/vendor/README.md)
+!dashboard/frontend/vendor/notes-stack.tar.gz
 *.tmp
 .DS_Store
 
@@ -86,6 +88,10 @@ dashboard/frontend/vendor/marked/
 dashboard/frontend/vendor/dompurify/
 dashboard/frontend/vendor/highlight/
 dashboard/frontend/vendor/.installed
+
+# Notes workbench vendors: shipped packed as notes-stack.tar.gz; extract on enable.
+dashboard/frontend/vendor/notes-pdfjs/
+dashboard/frontend/vendor/notes-markdown/
 
 # labs/: track documents, code, and numerical evidence (results/figures/data/logs).
 # Ignore only transient files and heavy DMRG / archive blobs (see report-contract.md).

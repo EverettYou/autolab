@@ -45,3 +45,37 @@ def test_compile_note_rejects_stale_revision(tmp_path, monkeypatch):
     )
     with pytest.raises(notes.NoteConflict):
         notes.compile_note("Stale", "not-the-revision")
+
+
+@pytest.mark.skipif(
+    __import__("shutil").which("typst") is None
+    and not __import__("pathlib").Path.home().joinpath(".local/bin/typst").is_file(),
+    reason="typst not installed",
+)
+def test_compile_typst_note_writes_pdf(tmp_path, monkeypatch):
+    from dashboard.backend import catalog, notes
+
+    monkeypatch.setattr(catalog, "ROOT", tmp_path)
+    project = tmp_path / "notes" / "TypTiny"
+    project.mkdir(parents=True)
+    typ = project / "main.typ"
+    typ.write_text("= Hello\n\nTypst note.\n", encoding="utf-8")
+    snap = notes.snapshot(typ)
+    result = notes.compile_note("TypTiny", snap["revision"])
+    assert result["ok"] is True, result.get("log", "")[-2000:]
+    assert result.get("kind") == "typst"
+    pdf = project / "main.pdf"
+    assert pdf.is_file()
+    assert pdf.read_bytes().startswith(b"%PDF-")
+
+
+def test_source_path_prefers_tex_then_typ(tmp_path, monkeypatch):
+    from dashboard.backend import catalog, notes
+
+    monkeypatch.setattr(catalog, "ROOT", tmp_path)
+    project = tmp_path / "notes" / "Order"
+    project.mkdir(parents=True)
+    (project / "main.typ").write_text("typ\n", encoding="utf-8")
+    assert notes.source_path(project).name == "main.typ"
+    (project / "main.tex").write_text("tex\n", encoding="utf-8")
+    assert notes.source_path(project).name == "main.tex"

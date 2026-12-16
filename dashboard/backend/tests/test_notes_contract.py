@@ -60,3 +60,30 @@ def test_papers_details_expose_main_tex(tmp_path, monkeypatch):
     assert details["main"] == "PaperNote/main.tex"
     doc = papers.document("PaperNote", "PaperNote/main.tex")
     assert doc["editable"] is True
+
+
+def test_papers_details_lists_nested_folders(tmp_path, monkeypatch):
+    from dashboard.backend import catalog, papers
+
+    project = tmp_path / "notes" / "NestedNote"
+    archive = project / "archive" / "old"
+    figures = project / "figures"
+    archive.mkdir(parents=True)
+    figures.mkdir(parents=True)
+    (project / "main.tex").write_text("\\documentclass{article}\\begin{document}x\\end{document}\n", encoding="utf-8")
+    (archive / "draft.pdf").write_bytes(b"%PDF-1.4\n")
+    (archive / "notes.typ").write_text("#draft\n", encoding="utf-8")
+    (figures / "plot.png").write_bytes(b"\x89PNG\r\n")
+    monkeypatch.setattr(catalog, "ROOT", tmp_path)
+
+    details = papers.details("NestedNote")
+    paths = {entry["path"] for entry in details["entries"]}
+    assert "NestedNote/archive" in paths
+    assert "NestedNote/archive/old" in paths
+    assert "NestedNote/archive/old/draft.pdf" in paths
+    assert "NestedNote/archive/old/notes.typ" in paths
+    assert "NestedNote/figures/plot.png" in paths
+
+    doc = papers.document("NestedNote", "NestedNote/archive/old/draft.pdf")
+    assert doc["path"] == "NestedNote/archive/old/draft.pdf"
+    assert doc["extension"] == ".pdf"
