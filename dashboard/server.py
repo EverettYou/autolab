@@ -17,6 +17,7 @@ from urllib.parse import parse_qs, quote, unquote, urlsplit
 from .backend.catalog import ASSET_TYPES, DOCUMENT_TYPES, FRONTEND, catalog, confined, research_file
 from .backend import threads_write, loop_control, papers, reference_fetch, search, sections, site, skills, system_status
 from .backend.app import App
+from .backend.features import scan_features
 from .backend.repo import BadRequest, DashboardError, RAW_LIMIT
 from .backend.notes import SOURCE_LIMIT, NoteConflict, compile_note, read_note, save_note
 
@@ -55,7 +56,12 @@ def discussion_action(app: App, path, data):
     body = dict(data)
     if 'content' not in body and isinstance(body.get('text'), str):
         body['content'] = body['text']
-    if parts == ['api', 'threads'] or parts == ['api', 'threads', 'new']:
+    # POST may arrive as /api/threads (UI) or /api/discussion; do_POST rewrites
+    # threads → discussion before calling here, so both shapes must open a thread.
+    if parts in (
+        ['api', 'threads'], ['api', 'discussion'],
+        ['api', 'threads', 'new'], ['api', 'discussion', 'new'],
+    ):
         return threads_write.open_thread(app, body)
     if len(parts) == 4 and parts[3] == 'messages':
         return threads_write.reply_thread(app, parts[2], body)
@@ -84,26 +90,8 @@ def catalog_api(app: App, path, query):
     if path == 'meta':
         return meta(app)
     if path == 'features':
-        root = app.root
-        notes_dir = root / 'notes'
-        notes_on = notes_dir.is_dir() and any(p.is_dir() for p in notes_dir.iterdir())
-        lib_on = (root / 'lib' / 'src').is_dir() and any((root / 'lib' / 'src').iterdir())
-        # Also honor config.yml features when present
-        cfg = root / 'config.yml'
-        if cfg.is_file():
-            try:
-                text = cfg.read_text(encoding='utf-8')
-                def flag(name: str):
-                    match = re.search(rf'(?m)^\s*{name}\s*:\s*(true|false)\s*$', text)
-                    return None if match is None else match.group(1) == 'true'
-                notes_flag, lib_flag = flag('notes'), flag('lib')
-                if notes_flag is not None:
-                    notes_on = notes_flag and notes_dir.is_dir()
-                if lib_flag is not None:
-                    lib_on = lib_flag and (root / 'lib').is_dir()
-            except OSError:
-                pass
-        return {'notes': notes_on, 'lib': lib_on, 'threads': True}
+        # Presence-only: config.yml features.notes / features.lib are ignored (legacy).
+        return scan_features(app.root)
 
     if path == 'settings':
         return {'document': site.read_settings()}
@@ -380,13 +368,15 @@ class Dashboard(BaseHTTPRequestHandler):
         try:
             if path == '/api/health':
                 located, error = app.apidocs.locate()
+                packages = app.apidocs.package_names()
                 self.respond_json({
                     'ok': True,
                     'pid': os.getpid(),
                     'name': getattr(app, 'project_name', None),
                     'root': str(app.root),
                     'package': {
-                        'name': app.apidocs.package,
+                        'name': packages[0] if packages else app.apidocs.package,
+                        'packages': packages,
                         'location': str(located) if located else None,
                         'error': error,
                     },

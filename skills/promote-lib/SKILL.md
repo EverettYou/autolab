@@ -11,9 +11,10 @@ through this gate: re-implemented from the evidence, tested, verified, and recor
 or copy from `references/` or `labs/`. Rules: `wiki/system/distillation-tower.md` and
 `wiki/system/shared-package.md`. Layout: `lib/README.md`.
 
-Entering this skill (or `for: integrator`) means the project needs that package. If `lib/` is not
-enabled yet, **bootstrap it in this skill** before PLAN/BUILD — that is success for the tick, not a
-failed promote. Only `promote-lib` / `integrator` turns `features.lib` on.
+Entering this skill (or `for: integrator`) means the project needs that package. If `lib/src/` is
+empty, **bootstrap the package tree in this skill** before PLAN/BUILD — that is success for the
+tick, not a failed promote. Dashboard API and venv install follow `lib/src/` presence (no feature
+flag).
 
 | Kind | Source of evidence | VERIFY gate |
 |------|--------------------|-------------|
@@ -33,22 +34,23 @@ the target and dead ends:
 .venv/bin/python skills/wiki-query/scripts/query_wiki.py "<id or package target>"
 ```
 
-## Bootstrap `lib/` (when off or empty)
+## Bootstrap `lib/` (when empty)
 
-Skip this section when `config.yml` already has `features.lib: true`, a `package: <name>`, and
-`lib/src/<name>/` imports cleanly.
+Skip this section when `lib/src/<name>/` already imports cleanly (and `config.yml` → `package`
+names that primary product when useful for venv smoke).
 
 1. **Choose `package`.** A legal Python identifier (short, lowercase, no hyphens). Prefer a name
    already implied by the task, lab, or project title. If several fit or none is obvious, ask once
    through `thread-interaction` and wait — do not invent a contested name.
-2. **Enable in `config.yml`:** set `features.lib: true` and `package: <name>`.
+2. **Record primary in `config.yml`:** set `package: <name>` (preferred smoke import when several
+   packages share `lib/src/`). Do **not** add `features.lib` / `features.notes` flags.
 3. **Scaffold:**
    - `lib/src/<name>/__init__.py` (empty or a one-line docstring);
    - set `[project] name` in `lib/pyproject.toml` to the import name (and Hatch package discovery
      for `src/<name>` when the file requires it — see `lib/README.md`);
    - keep `lib/tests/` as the flat pytest root.
 4. **Install and smoke:** run `skills/runtime-env` / `setup_venv.sh` so the editable `lib/` install
-   matches config; confirm `.venv/bin/python -c "import <name>"`.
+   picks up `lib/src/`; confirm `.venv/bin/python -c "import <name>"`.
 5. **Stop or continue.** If this tick only bootstrapped, log that, leave the integrator task open
    for PLAN next tick, and land `config.yml` + `lib/`. Bootstrap incomplete ≠ promote failure.
 

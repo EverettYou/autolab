@@ -134,7 +134,7 @@ def patrol(root: Path) -> tuple[list[str], list[str], list[str]]:
 
     src_root = package / "src"
     if not src_root.is_dir():
-        ok.append("lib/src/ absent (optional; add when enabling features.lib)")
+        ok.append("lib/src/ absent (optional; add via promote-lib)")
         return ok, fail, warn
     packages = sorted(
         p for p in src_root.iterdir()

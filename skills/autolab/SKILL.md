@@ -34,7 +34,7 @@ name, path, or research direction.
 | **Required** | **Destination path** — where the new lab directory should live | `../<slug>` next to this AutoLab checkout (confirm before using) |
 | **Required** | **One-line direction** — what this lab is for (not a full thesis) | none — ask the researcher |
 | Optional | `git init` + initial commit | **yes** (`--git-init`) |
-| Skip for now | `lib` / `--package` | **omit** — do not ask; most labs never need a package. Researcher can enable later |
+| Skip for now | `lib` / `--package` | **omit** — do not ask; most labs never need a package. Add `lib/src/<name>/` later via promote-lib |
 
 Hard rules:
 
@@ -55,7 +55,7 @@ python skills/autolab/scripts/create_project.py \
   --git-init
 ```
 
-Add `--package mypkg` only when the researcher explicitly wants `features.lib` now.
+Add `--package mypkg` only when the researcher explicitly wants a shared package seeded now.
 
 What it does:
 

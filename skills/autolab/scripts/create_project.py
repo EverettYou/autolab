@@ -95,7 +95,7 @@ def empty_project_zone(root: Path) -> None:
                 else:
                     path.unlink()
 
-    # Shared package starts empty unless --package enables features.lib.
+    # Shared package starts empty unless --package seeds lib/src/<name>/.
     lib = root / "lib"
     if lib.is_dir():
         for sub in ("src", "tests"):
@@ -109,11 +109,11 @@ def empty_project_zone(root: Path) -> None:
             'requires = ["hatchling"]\n'
             'build-backend = "hatchling.build"\n'
             '\n'
-            '# Placeholder until a consumer enables features.lib and adds src/<package>/.\n'
+            '# Placeholder until a consumer adds src/<package>/ (dashboard API scans lib/src).\n'
             '[project]\n'
             'name = "lab-lib"\n'
             'version = "0.0.0"\n'
-            'description = "Optional shared package for this lab (empty until enabled)"\n'
+            'description = "Optional shared package for this lab (empty until promoted)"\n'
             'requires-python = ">=3.11"\n'
             'dependencies = []\n'
             '\n'
@@ -185,7 +185,6 @@ def slugify_name(raw: str) -> str:
 
 def write_config(root: Path, *, name: str, package: str | None) -> None:
     package_line = f"package: {package}" if package else "package: null"
-    lib_flag = "true" if package else "false"
     version = "0.1.0"
     # Prefer the template checkout's config.yml os_version (copied into dest already).
     cfg = root / "config.yml"
@@ -196,21 +195,20 @@ def write_config(root: Path, *, name: str, package: str | None) -> None:
     slug = slugify_name(name)
     display = name.strip() or slug
     intro = (
-        "Shared lab OS: references, labs, and wiki are the default triad; notes and lib are optional. "
-        "Threads under .auto-research drive the agent loop."
+        "Shared lab OS: references, labs, and wiki are the default triad; notes and lib appear "
+        "on the dashboard when those floors have content. Threads under .auto-research drive the agent loop."
     )
     intro_yaml = intro.replace("\\", "\\\\").replace('"', '\\"')
     title_yaml = display.replace("\\", "\\\\").replace('"', '\\"')
     (root / "config.yml").write_text(
         f"""# Lab repository config (project zone — not named after any template).
 # Identity: ``name`` is the stable slug; ``title`` / ``intro`` are display chrome (never synced).
+# Notes / API nav are presence-scanned from notes/ and lib/src/ (no features.* flags).
+# ``package`` is the preferred import name for venv smoke when several packages exist.
 os_version: "{version}"
 name: {slug}
 title: "{title_yaml}"
 intro: "{intro_yaml}"
-features:
-  notes: false
-  lib: {lib_flag}
 {package_line}
 loop_schema: auto-research-1
 """,

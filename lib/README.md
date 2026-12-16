@@ -1,9 +1,10 @@
 # Library
 
-**Optional shared package** — installable Python core for a consumer lab. Turn on with
-`features.lib: true` and `package: <name>` in `config.yml`. The first promotion may enable this
-via [`skills/promote-lib`](../skills/promote-lib/SKILL.md) when an integrator task needs the
-package.
+**Optional shared package(s)** — installable Python core for a consumer lab. Add
+`lib/src/<package>/` via [`skills/promote-lib`](../skills/promote-lib/SKILL.md). The dashboard
+API nav and venv editable install appear automatically when source exists under `lib/src/`
+(no `features.lib` flag). `config.yml` → `package` is only the preferred smoke-import name when
+several packages share `lib/`.
 
 **This README** is the human floor contract. Code enters only through `promote-lib` (never copy
 from `labs/` or `references/`).
@@ -12,18 +13,18 @@ from `labs/` or `references/`).
 
 | Place | Holds |
 | --- | --- |
-| `lib/src/<package>/` | Reusable APIs (import `<package>`) |
+| `lib/src/<package>/` | Reusable APIs (import `<package>`; several packages allowed) |
 | `lib/tests/` | Flat unit tests for that package |
 | `lib/artifacts/` | Optional MLOps records beside the package (registered models, measurements, alignment, boards) |
 | `labs/<id>/` | Experiments, drivers, one-off scripts, training checkpoints |
 | `references/<id>/` | Cited papers / upstream clones |
-| `wiki/package/` | Narrative / API tutorial pages when lib is on |
+| `wiki/package/` | Narrative / API tutorial pages when lib has packages |
 | `notes/<Project>/` | Optional manuscripts |
 
-The dashboard API view reads docstrings live from the installed package. Package narrative lives
-in the wiki, not as a second docs tree under `lib/`.
+The dashboard API view reads docstrings live from every package under `lib/src/`. Package
+narrative lives in the wiki, not as a second docs tree under `lib/`.
 
-## Layout (when enabled)
+## Layout (when packages exist)
 
 ```text
 lib/
@@ -31,9 +32,10 @@ lib/
 ├── pyproject.toml          # project name = import name; editable install into repo .venv
 ├── hatch_build.py          # optional build hook
 ├── src/
-│   └── <package>/          # the only importable package
-│       ├── __init__.py
-│       └── …               # domain subpackages for that project
+│   ├── <package>/          # one importable package (more siblings OK)
+│   │   ├── __init__.py
+│   │   └── …               # domain subpackages for that project
+│   └── <other>/            # optional additional products
 ├── tests/                  # flat modules — does not mirror src/
 │   └── test_<topic>.py
 └── artifacts/              # optional — package-adjacent records (not importable)
@@ -54,8 +56,8 @@ lib/
 
 ## What goes in `src/<package>/`
 
-One import root whose name matches `config.yml` → `package`. Subpackages are stable domain nouns
-for that project — not experiment folders.
+Each import root under `src/` is a package. Prefer setting `config.yml` → `package` to the
+primary product name for venv smoke. Subpackages are stable domain nouns — not experiment folders.
 
 **In:** library-grade modules via `promote-lib`; thin wrappers that expose a stable API over
 mature third-party libs when that is the project’s design.
@@ -81,8 +83,8 @@ uv pip install --python .venv/bin/python -e "lib[dev]"
 
 ## Template state
 
-`src/` and `tests/` stay empty (`features.lib: false`, `package: null`). Add `src/<package>/`
-when a consumer enables the shared core.
+`src/` and `tests/` stay empty until the first promotion. Add `src/<package>/` when a consumer
+needs a shared core; the dashboard API section appears as soon as that tree has source.
 
 ## vs other floors
 
@@ -90,4 +92,4 @@ when a consumer enables the shared core.
 | --- | --- | --- | --- |
 | Purpose | Installable reusable APIs | One experiment | Narrative of the package |
 | Entry | `promote-lib` | `create-lab` / organize-lab | `wiki-ingest` |
-| Feature flag | `features.lib` | always on | follows lib |
+| Dashboard nav | Auto when `lib/src/<pkg>/` exists | always on | follows lib |

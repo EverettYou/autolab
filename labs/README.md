@@ -23,7 +23,7 @@ Canonical layout detail:
 | `labs/_tools/` | Shared path/progress helpers ([`_tools/README.md`](_tools/README.md)) |
 | `references/<id>/attempts/` | Untrusted **external** reproduce sandboxes — different trust zone |
 | `wiki/` | High-level project knowledge |
-| `lib/` | Optional maintained package (when `features.lib` is on) |
+| `lib/` | Optional maintained package(s) under `lib/src/` (dashboard API when present) |
 | `notes/<Project>/` | Optional long-form manuscripts |
 
 A lab may pin to `lib/` APIs at experiment time; later refactors can break old scripts. The durable

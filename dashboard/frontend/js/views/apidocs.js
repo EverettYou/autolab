@@ -1,4 +1,4 @@
-// API manual of the configured package, generated live on the server from the source (never imported).
+// API manual of every package under lib/src/, generated live from source (never imported).
 
 import { api } from "../api.js";
 import { renderMarkdown } from "../markdown.js";
@@ -124,9 +124,11 @@ async function modulePage(name, signal, withSearch) {
   if (data && data.redirect) return { redirect: data.redirect };
   if (!tree.available) {
     setTitle("API");
-    return h("div", { class: "page narrow" }, h("h1", null, "API"), empty("The package cannot be located", tree.error));
+    return h("div", { class: "page narrow" }, h("h1", null, "API"), empty("No packages under lib/src", tree.error));
   }
-  const mod = data || (tree.modules.length ? await api(`apidocs/${encodeURIComponent(tree.package)}`, {}, { signal }) : null);
+  const packages = tree.packages && tree.packages.length ? tree.packages : (tree.package ? [tree.package] : []);
+  const defaultName = packages[0] || tree.package;
+  const mod = data || (defaultName ? await api(`apidocs/${encodeURIComponent(defaultName)}`, {}, { signal }) : null);
   setTitle(mod ? mod.name : "API", "API");
   const nav = moduleTree(tree, mod && mod.name);
   const browse = (main, toc) => browsePage({
@@ -137,12 +139,16 @@ async function modulePage(name, signal, withSearch) {
     index === all.length - 1 ? h("span", { class: "current" }, part.split(".").pop()) : h("a", { href: moduleRoute(part) }, part.split(".").pop())]));
   const onPage = [...mod.classes.map((cls) => ({ id: cls.anchor, text: cls.name, kind: "class" })),
     ...mod.functions.map((fn) => ({ id: fn.anchor, text: `${fn.name}()`, kind: "function" }))];
+  const sourceLabel = tree.sources && tree.sources.length > 1
+    ? `${tree.sources.length} packages under lib/src`
+    : (tree.source || tree.location);
   const main = h("article", { class: "api-main" },
     crumbs,
     h("h1", { class: "mono-title" }, mod.name),
     h("div", { class: "meta-row" }, badge(mod.is_package ? "package" : "module", "type"),
+      packages.length > 1 ? badge(`${packages.length} packages`, "type") : null,
       mod.source ? h("a", { class: "small", href: `/files/${mod.source.split("/").map(encodeURIComponent).join("/")}?view=source` }, mod.source) : null),
-    withSearch ? h("div", { class: "api-overview muted small" }, `${tree.totals.modules} modules, ${tree.totals.classes} classes and ${tree.totals.functions} functions, parsed from ${tree.source || tree.location}.`) : null,
+    withSearch ? h("div", { class: "api-overview muted small" }, `${tree.totals.modules} modules, ${tree.totals.classes} classes and ${tree.totals.functions} functions, parsed from ${sourceLabel}.`) : null,
     withSearch ? searchBox() : null,
     mod.error ? h("div", { class: "notice notice-warn" }, `This module could not be parsed: ${mod.error}`) : null,
     mod.doc ? renderMarkdown(mod.doc, {}, { className: "markdown doc module-doc" }) : h("p", { class: "muted" }, "No module docstring."),

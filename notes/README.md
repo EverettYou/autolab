@@ -1,8 +1,8 @@
 # Notes
 
-**Long-form manuscripts** (LaTeX → PDF), edited in the dashboard Notes workbench when
-`features.notes: true`. This is **not** `labs/<id>/notes/` (lab-local Markdown supporting a
-report).
+**Long-form manuscripts** (LaTeX → PDF), edited in the dashboard Notes workbench when at least
+one `notes/<Project>/` folder exists. This is **not** `labs/<id>/notes/` (lab-local Markdown
+supporting a report).
 
 **This README** is the human floor contract. Soft conventions only — there is no lab-style lint
 gate. The dashboard lists folders that look like Notes projects (reading PDF and/or editable
@@ -19,9 +19,9 @@ main source). Project layout detail for the UI is here; dashboard mechanics are 
 | `wiki/` | Cited knowledge; link to `main.pdf`, do not paste large TeX |
 | `lib/` | Optional shared package |
 
-Enable with `features.notes: true` in `config.yml`, then add projects under this folder.
-Notes uses the same dashboard PDF.js and KaTeX stacks as wiki/references (see
-`dashboard/frontend/vendor/README.md`).
+Add a project folder under `notes/` and the dashboard Notes nav appears automatically (no
+`config.yml` flag). Notes uses the same dashboard PDF.js and KaTeX stacks as wiki/references
+(see `dashboard/frontend/vendor/README.md`).
 
 ## Layout of every project
 
@@ -96,4 +96,4 @@ Or use **Compile** in the dashboard Notes tab after editing `main.tex`.
 | --- | --- | --- | --- |
 | Purpose | Manuscript / long-form paper | Supporting Markdown for one experiment | External archive |
 | Hard need | `main.pdf` (+ `main.tex` to edit) | Lab’s `lab.json` / PLAN / REPORT | `provenance.json` |
-| Feature flag | `features.notes` | Always part of lab layout (optional dir) | always on |
+| Dashboard nav | Auto when a project folder exists | Always part of lab layout (optional dir) | always on |

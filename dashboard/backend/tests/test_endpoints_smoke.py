@@ -67,7 +67,7 @@ def test_health_and_core_gets(live_server):
     payload = json.loads(body)
     assert payload["ok"] is True
     assert Path(payload["root"]).resolve() == ROOT.resolve()
-    # Package name is always a string; "(none)" when features.lib / package are unset.
+    # Package name is always a string; "(none)" when lib/src has no packages.
     assert isinstance(payload["package"]["name"], str) and payload["package"]["name"]
     if payload["package"]["name"] == "(none)":
         assert payload["package"].get("error")

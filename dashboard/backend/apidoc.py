@@ -642,26 +642,67 @@ class Index:
 
 
 class ApiDocs:
-    """The manual of one package. ``package_dir`` overrides the ``find_spec`` lookup (tests)."""
+    """Live API manual of one or more ``lib/src/<package>`` trees.
 
-    def __init__(self, package: str = "(none)", package_dir: str | os.PathLike | None = None):
-        self.package = package
-        self._package_dir = Path(package_dir).resolve() if package_dir else None
+    Construct with a single ``(package, package_dir)`` for tests, or with ``roots`` for every
+    package discovered under ``lib/src``. Nothing is imported; modules are parsed from source.
+    """
+
+    def __init__(self, package: str = "(none)", package_dir: str | os.PathLike | None = None,
+                 *, roots: list[tuple[str, Path]] | None = None):
+        self._explicit_roots = (
+            [(name, Path(path).resolve()) for name, path in roots] if roots is not None else None
+        )
+        if self._explicit_roots is not None:
+            self.package = self._explicit_roots[0][0] if self._explicit_roots else "(none)"
+            self._package_dir = self._explicit_roots[0][1] if self._explicit_roots else None
+        else:
+            self.package = package
+            self._package_dir = Path(package_dir).resolve() if package_dir else None
         self._lock = threading.Lock()
         self._files: dict[str, tuple[tuple[int, int], ModuleInfo]] = {}
         self._index: Index | None = None
         self._checked = 0.0
         self._build_lock = threading.Lock()
 
-    def locate(self) -> tuple[Path | None, str | None]:
-        """Return ``(package_directory, error)`` without importing the package."""
+    def package_names(self) -> list[str]:
+        return [name for name, _ in self._roots()]
+
+    def _roots(self) -> list[tuple[str, Path]]:
+        """Resolved ``(import_name, package_directory)`` entries that exist on disk."""
+        if self._explicit_roots is not None:
+            return [(name, path) for name, path in self._explicit_roots if path.is_dir()]
         if self.package in {"(none)", "", "null", "none"} and self._package_dir is None:
-            return None, "no package configured"
+            return []
         if self._package_dir is not None:
             if self.package in {"(none)", "", "null", "none"}:
-                return None, "no package configured"
-            if self._package_dir.is_dir():
-                return self._package_dir, None
+                return []
+            return [(self.package, self._package_dir)] if self._package_dir.is_dir() else []
+        try:
+            spec = importlib.util.find_spec(self.package)
+        except (ImportError, ValueError):
+            return []
+        if spec is None:
+            return []
+        locations = list(spec.submodule_search_locations or [])
+        if locations:
+            return [(self.package, Path(locations[0]).resolve())]
+        if spec.origin and spec.origin.endswith(".py"):
+            return [(self.package, Path(spec.origin).resolve().parent)]
+        return []
+
+    def locate(self) -> tuple[Path | None, str | None]:
+        """Return ``(first_package_directory, error)`` without importing."""
+        roots = self._roots()
+        if roots:
+            return roots[0][1], None
+        if self._explicit_roots is not None:
+            return None, "no packages under lib/src"
+        if self.package in {"(none)", "", "null", "none"} and self._package_dir is None:
+            return None, "no packages under lib/src"
+        if self._package_dir is not None:
+            if self.package in {"(none)", "", "null", "none"}:
+                return None, "no packages under lib/src"
             return None, f"{self._package_dir} is not a directory"
         try:
             spec = importlib.util.find_spec(self.package)
@@ -669,20 +710,15 @@ class ApiDocs:
             return None, f"cannot locate {self.package}: {exc}"
         if spec is None:
             return None, f"the {self.package} package is not installed in this interpreter"
-        locations = list(spec.submodule_search_locations or [])
-        if locations:
-            return Path(locations[0]).resolve(), None
-        if spec.origin and spec.origin.endswith(".py"):
-            return Path(spec.origin).resolve().parent, None
         return None, f"{self.package} is not a source package"
 
-    def _discover(self, root: Path) -> list[tuple[str, Path | None, bool]]:
+    def _discover(self, package: str, root: Path) -> list[tuple[str, Path | None, bool]]:
         found = []
         for dirpath, dirnames, filenames in os.walk(root):
             rel = Path(dirpath).relative_to(root).parts
             dirnames[:] = sorted(d for d in dirnames if d.isidentifier() and not d.startswith(".")
                                  and d != "__pycache__" and len(rel) < MAX_DEPTH)
-            prefix = [self.package, *rel]
+            prefix = [package, *rel]
             py_files = sorted(f for f in filenames if f.endswith(".py") and f[:-3].isidentifier())
             has_init = "__init__.py" in filenames
             if not rel or has_init or any(f != "__init__.py" for f in py_files):
@@ -698,7 +734,8 @@ class ApiDocs:
             index = self._index
         if index is None or index.root is None:
             return None
-        return {"package": self.package, "modules": len(index.modules),
+        return {"package": self.package, "packages": self.package_names(),
+                "modules": len(index.modules),
                 "classes": sum(len(m.classes) for m in index.modules.values()),
                 "functions": sum(len(m.functions) for m in index.modules.values())}
 
@@ -716,35 +753,35 @@ class ApiDocs:
             return index
 
     def _build(self) -> Index:
-        root, _ = self.locate()
-        if root is None:
+        roots = self._roots()
+        if not roots:
             return Index((), None, {}, {}, {})
-        discovered = self._discover(root)
         signatures = []
         modules: dict[str, ModuleInfo] = {}
-        for name, path, is_package in discovered:
-            try:
-                st = path.stat() if path else None
-            except OSError:
-                continue
-            sig = (st.st_mtime_ns, st.st_size) if st else (0, 0)
-            signatures.append((name, sig))
-            key = f"{name}:{path}"
-            with self._lock:
-                hit = self._files.get(key)
-            if hit and hit[0] == sig:
-                modules[name] = hit[1]
-                continue
-            info = parse_module(name, path, is_package, self.package)
-            with self._lock:
-                self._files[key] = (sig, info)
-            modules[name] = info
-        generation = (str(root), tuple(signatures))
+        for package, root in roots:
+            for name, path, is_package in self._discover(package, root):
+                try:
+                    st = path.stat() if path else None
+                except OSError:
+                    continue
+                sig = (st.st_mtime_ns, st.st_size) if st else (0, 0)
+                signatures.append((name, sig))
+                key = f"{name}:{path}"
+                with self._lock:
+                    hit = self._files.get(key)
+                if hit and hit[0] == sig:
+                    modules[name] = hit[1]
+                    continue
+                info = parse_module(name, path, is_package, package)
+                with self._lock:
+                    self._files[key] = (sig, info)
+                modules[name] = info
+        generation = (tuple((name, str(path)) for name, path in roots), tuple(signatures))
         with self._lock:
             previous = self._index
         if previous is not None and previous.generation == generation:
             return previous
-        return Index(generation, root, modules, *self._symbols(modules))
+        return Index(generation, roots[0][1], modules, *self._symbols(modules))
 
     def _symbols(self, modules: dict[str, ModuleInfo]) -> tuple[dict, dict]:
         symbols: dict[str, dict] = {}
@@ -821,7 +858,9 @@ class ApiDocs:
             parent = module.rpartition(".")[0]
             if parent:
                 candidates.append(f"{parent}.{name}")
-        candidates.append(f"{self.package}.{name}")
+        for pkg in self.package_names() or [self.package]:
+            if pkg and pkg not in {"(none)", "", "null", "none"}:
+                candidates.append(f"{pkg}.{name}")
         for candidate in candidates:
             route = self._route(index, candidate)
             if route:
@@ -842,9 +881,12 @@ class ApiDocs:
             return None
 
     def tree(self, include_private: bool = False, repo_root: Path | None = None) -> dict:
-        root, error = self.locate()
-        if root is None:
-            return {"available": False, "package": self.package, "error": error, "modules": []}
+        roots = self._roots()
+        packages = [name for name, _ in roots]
+        if not roots:
+            _, error = self.locate()
+            return {"available": False, "package": self.package, "packages": [],
+                    "error": error, "modules": []}
         index = self.index()
         modules = []
         for name in sorted(index.modules):
@@ -863,8 +905,16 @@ class ApiDocs:
             "classes": sum(len(m.classes) for m in index.modules.values()),
             "functions": sum(len(m.functions) for m in index.modules.values()),
         }
-        return {"available": True, "package": self.package, "location": str(root),
-                "source": self._source(root, repo_root), "modules": modules, "totals": totals,
+        primary = roots[0][1]
+        sources = []
+        for name, path in roots:
+            rel = self._source(path, repo_root)
+            if rel:
+                sources.append(rel)
+        return {"available": True, "package": packages[0], "packages": packages,
+                "location": str(primary),
+                "source": sources[0] if len(sources) == 1 else None,
+                "sources": sources, "modules": modules, "totals": totals,
                 "include_private": include_private}
 
     def module(self, name: str, include_private: bool = False, repo_root: Path | None = None) -> dict | None:

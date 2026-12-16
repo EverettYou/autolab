@@ -12,18 +12,20 @@ topics:
 
 # Shared package
 
-**Summary**: `lib/` is optional. When you turn it on, it is a small installable package for code
-you intend to reuse — not a dumping ground for notebooks or narrative. Experiments stay in labs;
-optional package-adjacent MLOps records may live under `lib/artifacts/`; the package manual lives
-under `wiki/package/` when you write one.
+**Summary**: `lib/` is optional. When `lib/src/<package>/` exists, it is a small installable
+package for code you intend to reuse — not a dumping ground for notebooks or narrative.
+Experiments stay in labs; optional package-adjacent MLOps records may live under
+`lib/artifacts/`; the package manual lives under `wiki/package/` when you write one. Several
+packages may share `lib/src/`; the dashboard API scans all of them.
 
 **Sources**: [lib README](../../lib/README.md) · `skills/promote-lib`
 
-**Last updated**: 2026-11-20
+**Last updated**: 2026-12-15
 
 Many auto-research setups either have **no** shared code (everything dies in a scratch folder) or
 **too much** (the “library” is a mirror of every experiment). AutoLab’s default is the middle path:
-start with references + labs + wiki; enable `features.lib` when something has earned a home.
+start with references + labs + wiki; add `lib/src/<package>/` via promote-lib when something has
+earned a home. No `features.lib` config flag — presence is enough.
 
 ## What belongs in `lib/`
 

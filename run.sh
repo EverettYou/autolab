@@ -16,7 +16,7 @@
 # Fallback: LAB_DASHBOARD_HOST / LAB_DASHBOARD_PORT. Default port is hash(name)
 # in 1024–65535 with linear probe; same name reclaims across checkouts.
 # Only .venv/bin/python is used.
-# If .venv is missing, or features.lib is on but the editable package does not
+# If .venv is missing, or lib/src has a package whose editable install does not
 # resolve to lib/src/<package>/ (stale path, missing install), start/check/
 # foreground delegate to skills/runtime-env/scripts/setup_venv.sh.
 # If downloadable frontend vendor libs are missing, install_vendor.py fetches them.
@@ -33,10 +33,9 @@ LOG_FILE="$STATE_DIR/dashboard.log"
 PROJECT_NAME=""
 HOST=127.0.0.1
 PORT=""
-FEATURE_NOTES=0
-FEATURE_LIB=0
+HAS_LIB_PKG=0
 PACKAGE_NAME=""
-REQUIRED_DIRS="dashboard/frontend wiki labs skills references .auto-research"
+REQUIRED_DIRS="dashboard/frontend wiki labs skills references notes lib .auto-research"
 
 load_config_yml() {
     [ -f "$ROOT/config.yml" ] || die "config.yml is missing (required name: <slug>)"
@@ -52,6 +51,7 @@ from pathlib import Path
 
 root = Path(os.environ["ROOT"]).resolve()
 sys.path.insert(0, str(root / "dashboard"))
+from backend.features import discover_lib_packages  # noqa: E402
 from backend.project_config import (  # noqa: E402
     ConfigError,
     env_prefix,
@@ -68,12 +68,15 @@ except ConfigError as exc:
     print(exc, file=sys.stderr)
     sys.exit(1)
 prefix = env_prefix(name)
-notes = "true" if re.search(r"(?m)^\s*notes:\s*true\s*$", text) else "false"
-lib = "true" if re.search(r"(?m)^\s*lib:\s*true\s*$", text) else "false"
+packages = discover_lib_packages(root)
 package = ""
 pm = re.search(r"(?m)^\s*package:\s*([A-Za-z_][A-Za-z0-9_]*)\s*$", text)
 if pm and pm.group(1).lower() not in {"null", "none", "true", "false"}:
     package = pm.group(1)
+if package and package not in packages:
+    package = packages[0] if packages else package
+elif not package and packages:
+    package = packages[0]
 override = os.environ.get(f"{prefix}_PORT") or os.environ.get("LAB_DASHBOARD_PORT")
 host = os.environ.get(f"{prefix}_HOST") or os.environ.get("LAB_DASHBOARD_HOST") or "127.0.0.1"
 cfg_port = optional_config_port(text)
@@ -90,8 +93,7 @@ except ConfigError as exc:
 print(f"PROJECT_NAME={name}")
 print(f"HOST={host}")
 print(f"PORT={port}")
-print(f"FEATURE_NOTES={'1' if notes == 'true' else '0'}")
-print(f"FEATURE_LIB={'1' if lib == 'true' else '0'}")
+print(f"HAS_LIB_PKG={'1' if packages else '0'}")
 if package:
     print(f"PACKAGE_NAME={package}")
 PY
@@ -105,12 +107,6 @@ PY
     fi
     rm -f -- "$cfg_file"
     eval "$cfg_out"
-    if [ "$FEATURE_NOTES" = 1 ]; then
-        REQUIRED_DIRS="$REQUIRED_DIRS notes"
-    fi
-    if [ "$FEATURE_LIB" = 1 ]; then
-        REQUIRED_DIRS="$REQUIRED_DIRS lib"
-    fi
 }
 
 die() {
@@ -165,9 +161,9 @@ print("└" + "─" * width + "┘")
 PY
 }
 
-# Exit 0 when features.lib is off, or when PACKAGE_NAME imports from lib/src/<package>/.
+# Exit 0 when lib/src has no packages, or when PACKAGE_NAME imports from lib/src/<package>/.
 lib_package_ok() {
-    if [ "$FEATURE_LIB" != 1 ]; then
+    if [ "$HAS_LIB_PKG" != 1 ]; then
         return 0
     fi
     if [ -z "$PACKAGE_NAME" ] || [ ! -x "$PY" ]; then
@@ -246,11 +242,11 @@ ensure_skill_requirements() {
 }
 
 check_package() {
-    if [ "$FEATURE_LIB" != 1 ]; then
+    if [ "$HAS_LIB_PKG" != 1 ]; then
         return 0
     fi
     if [ -z "$PACKAGE_NAME" ]; then
-        die "features.lib is true but config.yml has no package: <name>"
+        die "lib/src has packages but no import name could be resolved"
     fi
     if lib_package_ok; then
         return 0

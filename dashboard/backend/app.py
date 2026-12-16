@@ -9,6 +9,7 @@ from pathlib import Path
 from .apidoc import ApiDocs
 from . import catalog
 from .catalog import FRONTEND, ROOT
+from .features import discover_lib_packages
 from .links import Resolver
 from .project_config import ConfigError, project_name
 from .repo import Repo
@@ -20,7 +21,11 @@ _YAML_UNSET = frozenset({"null", "none", "~", "true", "false"})
 
 
 def _config_package(root: Path) -> str | None:
-    """Import name from config.yml ``package:`` (None when unset / YAML null)."""
+    """Import name from config.yml ``package:`` (None when unset / YAML null).
+
+    Used only as a preferred primary for smoke/health when several packages exist;
+    dashboard API discovery scans ``lib/src/`` and does not require this flag.
+    """
     path = root / "config.yml"
     if not path.is_file():
         return None
@@ -37,6 +42,24 @@ def _config_package(root: Path) -> str | None:
     return name
 
 
+def _apidoc_roots(root: Path, *, package: str | None = None,
+                  package_dir: str | os.PathLike | None = None) -> list[tuple[str, Path]]:
+    """Package roots for the API manual: explicit test override, else every ``lib/src`` package."""
+    if package_dir is not None:
+        name = package if package not in (None, "") else Path(package_dir).name
+        if name in {"(none)", "null", "none"}:
+            return []
+        return [(name, Path(package_dir))]
+    names = discover_lib_packages(root)
+    if not names:
+        return []
+    preferred = package if package in names else None
+    if preferred is None:
+        preferred = _config_package(root)
+    ordered = ([preferred] if preferred in names else []) + [name for name in names if name != preferred]
+    return [(name, root / "lib" / "src" / name) for name in ordered]
+
+
 class App:
     def __init__(self, root: str | os.PathLike | None = None, package: str | None = None,
                  package_dir: str | os.PathLike | None = None,
@@ -49,14 +72,15 @@ class App:
             self.project_name = project_name(root_path)
         except ConfigError:
             self.project_name = None
-        pkg = package if package is not None else _config_package(root_path)
-        if package_dir is not None:
-            resolved_package: Path | None = Path(package_dir)
-        elif pkg:
-            resolved_package = root_path / "lib" / "src" / pkg
+        # Production scans every package under lib/src. ``package`` / ``package_dir`` are
+        # test overrides (and ``package`` alone still allows find_spec when src is absent).
+        roots = _apidoc_roots(root_path, package=package, package_dir=package_dir)
+        if roots:
+            self.apidocs = ApiDocs(roots=roots)
+        elif package is not None and package_dir is None:
+            self.apidocs = ApiDocs(package)
         else:
-            resolved_package = None
-        self.apidocs = ApiDocs(pkg if pkg else "(none)", resolved_package)
+            self.apidocs = ApiDocs(roots=[])
         self.frontend = Path(frontend or FRONTEND).resolve()
         if self.frontend.is_dir():
             ensure_site(self.frontend / "site.json")

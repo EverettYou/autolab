@@ -36,12 +36,13 @@ the data floors and control surfaces:
 | References | `references/` |
 | Labs | `labs/` |
 | Wiki | `wiki/` |
-| Notes | `notes/` (when `features.notes`) |
-| API | `lib/` (when `features.lib`) |
+| Notes | `notes/` (when `notes/<Project>/` exists) |
+| API | `lib/src/` (when any package directory exists) |
 | Threads | `.auto-research/` (Threads + loop) |
 
-The System menu opens Files, Skills, and Settings. Optional floors appear only when enabled in
-`config.yml`. Layout contracts for each floor live in that floor’s README — not here.
+The System menu opens Files, Skills, and Settings. Optional floors appear only when those paths
+have content — not via `config.yml` feature flags. Layout contracts for each floor live in that
+floor’s README — not here.
 
 ## Tree
 

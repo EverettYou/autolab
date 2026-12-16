@@ -8,10 +8,10 @@
 #
 # Installer preference: ``uv`` when on PATH; otherwise standard ``python3 -m venv`` + ``pip``.
 #
-# Single source of truth for *what* is required when features.lib is on: lib/pyproject.toml.
+# Single source of truth for *what* is required when lib/src has packages: lib/pyproject.toml.
 # Single source of truth for *versions already present*: the host or container baseline.
 #
-# Before the editable install (features.lib on): any native extension built during
+# Before the editable install (when lib/src has a package): any native extension built during
 # ``pip install -e lib`` needs Python.h. Cause is *interpreter packaging* (runtime Python
 # without pythonX.Y-dev), not the host GPU and not any particular lab package. Decision tree:
 #   1) interpreter include already has Python.h → done
@@ -27,7 +27,7 @@
 # inductor gcc) see the same include path. Lab-specific bootstraps (CPU guards, package
 # hooks) belong in the lab package, not here.
 #
-# this template default: features.lib false → venv for dashboard/skills only (no editable package).
+# Empty lib/src → venv for dashboard/skills only (no editable package).
 # For foreign reproductions with conflicting pins, see references/venv-baseline.md.
 set -euo pipefail
 
@@ -431,8 +431,8 @@ if [ ! -f "$LIB/pyproject.toml" ]; then
   exit 1
 fi
 
-# Read optional lib enable + package name from config.yml (template defaults: off / null).
-FEATURE_LIB=0
+# Install lib/ when lib/src/<package>/ exists. config.yml ``package`` prefers smoke import;
+# legacy features.lib flags are ignored.
 PACKAGE_NAME=""
 if [ -f "$ROOT/config.yml" ]; then
   eval "$(python3 - "$ROOT/config.yml" <<'PY'
@@ -441,11 +441,9 @@ text = open(sys.argv[1], encoding="utf-8").read()
 def grab(pattern, default=""):
     m = re.search(pattern, text, re.M)
     return m.group(1) if m else default
-lib = grab(r"(?m)^\s*lib:\s*(true|false)\s*$", "false")
 package = grab(r"(?m)^\s*package:\s*([A-Za-z_][A-Za-z0-9_]*)\s*$", "")
 if package.lower() in {"null", "none", "true", "false"}:
     package = ""
-print(f'FEATURE_LIB={"1" if lib == "true" else "0"}')
 if package:
     print(f'PACKAGE_NAME={package}')
 PY
@@ -453,23 +451,39 @@ PY
 fi
 
 INSTALL_LIB=0
-if [ "$FEATURE_LIB" = 1 ]; then
-  if [ -z "$PACKAGE_NAME" ]; then
-    echo "[setup_venv] features.lib is true but config.yml has no package: <name>" >&2
-    exit 1
+SRC_DIR="$LIB/src"
+if [ -d "$SRC_DIR" ]; then
+  # Prefer config package when present; else first identifier dir with Python source.
+  if [ -n "$PACKAGE_NAME" ] && [ -d "$SRC_DIR/$PACKAGE_NAME" ]; then
+    INSTALL_LIB=1
+  else
+    FIRST_PKG="$(python3 - "$SRC_DIR" <<'PY'
+from pathlib import Path
+import sys
+src = Path(sys.argv[1])
+names = []
+for entry in sorted(src.iterdir(), key=lambda p: p.name.casefold()):
+    if not entry.is_dir() or entry.name.startswith(".") or entry.name == "__pycache__":
+        continue
+    if not entry.name.isidentifier():
+        continue
+    if (entry / "__init__.py").is_file() or any(p.suffix == ".py" for p in entry.iterdir() if p.is_file()):
+        names.append(entry.name)
+print(names[0] if names else "")
+PY
+)"
+    if [ -n "$FIRST_PKG" ]; then
+      PACKAGE_NAME="$FIRST_PKG"
+      INSTALL_LIB=1
+    fi
   fi
-  if [ ! -d "$LIB/src/$PACKAGE_NAME" ]; then
-    echo "[setup_venv] missing lib/src/$PACKAGE_NAME/ (enable lib only after the package exists)" >&2
-    exit 1
-  fi
-  INSTALL_LIB=1
 fi
 
 resolve_policy
 echo "[setup_venv] root=$ROOT"
 echo "[setup_venv] runtime_capability=$RUNTIME_CAPABILITY"
 echo "[setup_venv] policy_isolation=$POLICY_ISOLATION untrusted=$POLICY_UNTRUSTED_CODE repo_venv=$POLICY_REPO_VENV"
-echo "[setup_venv] features.lib=$FEATURE_LIB package=${PACKAGE_NAME:-(none)}"
+echo "[setup_venv] install_lib=$INSTALL_LIB package=${PACKAGE_NAME:-(none)}"
 if [ "$HAVE_UV" = 1 ]; then
   echo "[setup_venv] installer=uv ($(command -v uv))"
 else
@@ -522,7 +536,7 @@ create_venv
 
 # Always need pytest/dev tooling available for skills; when lib is off, install pytest only.
 if [ "$INSTALL_LIB" != 1 ]; then
-  echo "[setup_venv] features.lib off — installing dashboard/skills deps (pytest) only"
+  echo "[setup_venv] no lib/src package — installing dashboard/skills deps (pytest) only"
   pip_install pytest
 else
   # Native extensions in lib/ need Python.h visible to this process (and build subprocesses).
@@ -673,13 +687,13 @@ try:
     import numpy as np
     print(f"  numpy       {np.__version__}  ({np.__file__})")
 except ImportError:
-    print("  numpy       (not installed — ok when features.lib is off)")
+    print("  numpy       (not installed — ok when lib/src is empty)")
 
 try:
     import scipy
     print(f"  scipy       {scipy.__version__}  ({scipy.__file__})")
 except ImportError:
-    print("  scipy       (not installed — ok when features.lib is off)")
+    print("  scipy       (not installed — ok when lib/src is empty)")
 
 try:
     import torch
@@ -703,7 +717,7 @@ if install_lib and package:
     print(f"  {package}     {Path(mod.__file__).parent}  version={getattr(mod, '__version__', '?')}")
     print(f"  smoke: {package} package import ok")
 else:
-    print("  package     (skipped — features.lib off or no package)")
+    print("  package     (skipped — no package under lib/src)")
 
 print("  smoke: venv ok")
 PY

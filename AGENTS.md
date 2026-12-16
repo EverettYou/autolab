@@ -63,8 +63,8 @@ Order: researcher instructions → active deliverable / next action → task lis
 | External material | `references/` | Papers, provenance (fetch via skills) |
 | Experiments | `labs/<YYYY-*>/` | Dated, bounded questions |
 | Cited knowledge | `wiki/` | Query before acting (`wiki-query`); write via `wiki-ingest` |
-| Manuscripts | `notes/` | Optional long-form (when enabled) |
-| Shared package | `lib/` | Only via `promote-lib` when enabled |
+| Manuscripts | `notes/` | Optional long-form (dashboard Notes appears when `notes/<Project>/` exists) |
+| Shared package | `lib/` | Only via `promote-lib` (dashboard API appears when `lib/src/<package>/` exists) |
 | Control plane | `.auto-research/` | Loop, tasks, Threads — write only through scripts |
 | Procedures | `skills/` | Follow `SKILL.md`; do not invent parallel checklists |
 

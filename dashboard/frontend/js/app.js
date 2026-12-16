@@ -396,8 +396,8 @@ function gatedView(flag, view) {
       return errorView({
         status: 404,
         message: flag === "notes"
-          ? "Notes are off for this lab (enable features.notes and add a notes/ folder)."
-          : "API docs are off for this lab (enable features.lib and set package in config.yml).",
+          ? "No Notes projects yet (add a folder under notes/)."
+          : "No shared packages yet (add source under lib/src/<package>/).",
       });
     }
     return view(ctx);
