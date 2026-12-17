@@ -156,6 +156,20 @@ bash skills/guards/scripts/run_guards.sh land    # when governed files changed
 - Never include secrets in messages, paths, or committed files.
 - Commit the artifact a person reads. A compiled manuscript (`notes/<paper>/main.pdf`) and the figures it includes are part of the paper, so they belong in the commit with the source. A checkout should show the paper without running the compiler. Leave out compiler intermediates (`build/`, `dist/`, tectonic temp dirs), editor leftovers (`*.orig`, `*.tmp`, `backup/`), and secrets. Lab weights and large experiment dumps stay out under the `labs/` rules in `.gitignore`; that is a size limit, not a ban on readable build products.
 
+#### Bringing work from another branch or worktree
+
+When moving work between branches, commits, or worktrees, identify the complete change and
+its dependencies in the source. Compare them with the target tree and the intended staged files.
+Carry over the files needed for the requested result, including relevant code, configurations,
+assets, data, documentation, or build inputs. A file already tracked in the target need not be
+copied again. Preserve unrelated work and respect the task's scope and repository rules.
+
+Check the resulting staged paths and run the appropriate build, tests, or other verification
+against the target files. Investigate missing dependencies using their source and provenance. Some
+inputs may be generated, external, deliberately excluded, or unnecessary for the requested task;
+use the applicable build instructions and judgment rather than requiring every referenced file to
+be committed. Record any material unresolved dependency or verification limit in the handoff.
+
 ### 2. Run land.sh
 
 ```bash
