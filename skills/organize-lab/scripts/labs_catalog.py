@@ -226,6 +226,7 @@ def layout_exceptions(root: Path) -> dict[str, list[str]]:
     """Grandfathered paths from labs/layout-exceptions.json: {lab id: [lab-relative glob, ...]}.
 
     Extension for manuscript citation. Historical labs keep the paths their records cite.
+    Globs use fnmatch; ``*`` matches across ``/`` (documented in the exceptions file).
     """
     path = root / "labs" / "layout-exceptions.json"
     try:
@@ -238,6 +239,18 @@ def layout_exceptions(root: Path) -> dict[str, list[str]]:
         for lab_id, globs in labs.items()
         if isinstance(lab_id, str) and isinstance(globs, list)
     }
+
+
+def path_excepted(rel: str, globs: list[str]) -> bool:
+    """True when ``rel`` matches any grandfather glob (``*`` matches ``/``)."""
+    for pattern in globs:
+        # fnmatchcase treats / as ordinary; replace * with ** then use path-aware match.
+        rx = re.compile(
+            "^" + re.escape(pattern).replace(r"\*\*", "\0").replace(r"\*", ".*").replace("\0", ".*") + "$"
+        )
+        if rx.match(rel) or fnmatchcase(rel, pattern):
+            return True
+    return False
 
 
 def tracked_files(root: Path, lab_ids: list[str] | None = None) -> dict[str, set[str]] | None:
@@ -267,10 +280,16 @@ def _preview(names: list[str], limit: int = 6) -> str:
     return shown + (f", and {len(names) - limit} more" if len(names) > limit else "")
 
 
-def layout_problems(lab_dir: Path, tracked: set[str] | None = None) -> list[str]:
+def layout_problems(
+    lab_dir: Path,
+    tracked: set[str] | None = None,
+    *,
+    exceptions: list[str] | None = None,
+) -> list[str]:
     """Differences between a lab directory and the layout in ../references/report-contract.md."""
     names = {p.name for p in lab_dir.iterdir()}
     problems: list[str] = []
+    exempt = exceptions or []
     if PLAN not in names:
         problems.append(f"{PLAN} is missing")
     if REPORT not in names:
@@ -297,6 +316,8 @@ def layout_problems(lab_dir: Path, tracked: set[str] | None = None) -> list[str]
     folders = folder_suffixes(tracked or ())
     misplaced: dict[str, list[str]] = {}
     for rel in sorted(tracked or ()):
+        if path_excepted(rel, exempt):
+            continue
         placed = content_destination(rel, _ancestor_suffixes(rel, folders))
         if placed is not None:
             dst, reason = placed
@@ -305,6 +326,8 @@ def layout_problems(lab_dir: Path, tracked: set[str] | None = None) -> list[str]
     for what, files in misplaced.items():
         problems.append(f"{len(files)} misplaced: {what}: {_preview(files, 3)} (lab_layout.py tidy)")
     for rel in sorted(tracked or ()):
+        if path_excepted(rel, exempt):
+            continue
         if PurePosixPath(rel).parts[0] not in TRACKED_OUTPUT_DIRS:
             continue
         path = lab_dir / rel
@@ -320,11 +343,13 @@ def validate_lab(
     reference_ids: set[str] | None = None,
     thread_ids: set[str] | None = None,
     tracked: set[str] | None = None,
+    exceptions: list[str] | None = None,
 ) -> tuple[dict | None, list[Finding]]:
     """Validate one lab directory. Returns (data if valid else None, findings).
 
     ``tracked`` lists the lab-relative files git tracks or would track; when given, each is
     checked against its directory's content rule, and files in results/ and figures/ for size.
+    ``exceptions`` are grandfather globs from ``labs/layout-exceptions.json`` for this lab.
     """
     name = lab_dir.name
     findings: list[Finding] = []
@@ -401,7 +426,10 @@ def validate_lab(
 
     if stage == "complete" and report_path(lab_dir) is None:
         error(f"stage is complete but the lab has no {REPORT}")
-    findings.extend(Finding("error", name, problem, "layout") for problem in layout_problems(lab_dir, tracked))
+    findings.extend(
+        Finding("error", name, problem, "layout")
+        for problem in layout_problems(lab_dir, tracked, exceptions=exceptions)
+    )
 
     refs = data.get("references")
     if isinstance(refs, list):
@@ -455,10 +483,15 @@ def validate_all(root: Path, only: list[str] | None = None) -> tuple[dict[str, d
     reference_ids = load_reference_ids(root)
     thread_ids = load_thread_ids(root)
     tracked = tracked_files(root, [d.name for d in dirs] if only else None) or {}
+    exceptions_by_lab = layout_exceptions(root)
     records: dict[str, dict] = {}
     for lab_dir in dirs:
         data, lab_findings = validate_lab(
-            lab_dir, reference_ids=reference_ids, thread_ids=thread_ids, tracked=tracked.get(lab_dir.name)
+            lab_dir,
+            reference_ids=reference_ids,
+            thread_ids=thread_ids,
+            tracked=tracked.get(lab_dir.name),
+            exceptions=exceptions_by_lab.get(lab_dir.name),
         )
         findings.extend(lab_findings)
         if data is not None:

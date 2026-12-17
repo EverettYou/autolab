@@ -2,7 +2,7 @@
 # Identity: ``name`` is the stable slug; ``title`` / ``intro`` are display chrome (never synced).
 # Notes / API nav are presence-scanned from notes/ and lib/src/ (no features.* flags).
 # ``package`` is the preferred import name for venv smoke when several packages exist.
-os_version: "0.1.12"
+os_version: "0.1.13"
 name: autolab
 title: AutoLab
 intro: "Shared lab OS: references, labs, and wiki are the default triad; notes and lib appear on the dashboard when those floors have content. Threads under .auto-research drive the agent loop."

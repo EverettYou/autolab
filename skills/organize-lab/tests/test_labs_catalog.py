@@ -179,6 +179,21 @@ class ValidateTests(CatalogTestCase):
             "1 misplaced: no place in the layout for a .tmp file under scripts/: scripts/scratch.py.tmp (lab_layout.py tidy)",
         ]))
 
+    def test_layout_exceptions_grandfather_nested_notes(self) -> None:
+        lab = self.make_lab("2026-09-25-alpha")
+        tracked = {"notes/legacy/report.txt", "notes/generate.py", "results/ok.json"}
+        problems = MODULE.layout_problems(
+            lab, tracked=tracked, exceptions=["notes/*"]
+        )
+        self.assertEqual(problems, [])
+        (self.root / "labs" / "layout-exceptions.json").write_text(
+            json.dumps({"labs": {"2026-09-25-alpha": ["notes/*"]}}),
+            encoding="utf-8",
+        )
+        _, findings = MODULE.validate_all(self.root)
+        layout = [f.message for f in findings if f.kind == "layout"]
+        self.assertEqual(layout, [])
+
     def test_large_tracked_outputs_warn(self) -> None:
         lab = self.make_lab("2026-09-25-alpha")
         (lab / "results").mkdir()
