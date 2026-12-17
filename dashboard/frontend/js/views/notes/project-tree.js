@@ -1,6 +1,6 @@
 // Notes project file tree, rename, drop-import, and menus.
 import {
-  icon, esc, toast, api, $, W, libraryURL, filesToData, isProjectTeX, ActionMenu,
+  icon, esc, toast, api, $, W, libraryURL, filesToData, isProjectTeX, projectMainPdf, ActionMenu,
   invalidateProjectList,
 } from './project-shared.js';
 import {
@@ -28,7 +28,7 @@ function projectFileSelection(item,path){
   if(isProjectTeX(entry))return {mode:'latex',source:path};
   if(extension==='.pdf'){
    const main=item.data.main;
-   return path===main?.replace(/\.(tex|txt)$/i,'.pdf')?{mode:'latex',source:main}:{mode:'pdf',pdf:path};
+   return path===projectMainPdf(main)?{mode:'latex',source:main}:{mode:'pdf',pdf:path};
   }
  }
  return {mode:'file',source:path};

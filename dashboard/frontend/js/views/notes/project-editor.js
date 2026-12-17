@@ -3,7 +3,7 @@ import {
   icon, renderWorkspace, syncDashboardVisibility, NotesBrowsing,
   esc, toast, modal, api, $, S, W, workspaceURL, workspaceResourceURL, positionDashboard,
   workspaceContent, SplitPanes, DraftRecovery, isProjectTeX, ProjectUI, libraryURL, libraryError,
-  libraryStatusNames, invalidateProjectList,
+  libraryStatusNames, invalidateProjectList, projectMainPdf,
 } from './project-shared.js';
 import {
   renderProjectTree, bindProjectFiles, chooseProjectFolder, refreshProjectFiles,
@@ -94,7 +94,7 @@ async function openProjectEditor(workspace,state){
  item.observer=new ResizeObserver(()=>{if(!layer.hidden)positionDashboard(layer);});item.observer.observe($('workspace-content'));
  try{
   item.data=await api(libraryURL('project',source,project));
-  try{const main=localStorage.getItem('notes-main-tex:'+JSON.stringify([source,project]));if(main===''){item.data.main=null;item.data.pdf=null;}else if(item.data.entries.some(e=>e.path===main&&isProjectTeX(e))){item.data.main=main;item.data.pdf=item.data.entries.find(e=>e.path===main.replace(/\.(tex|txt)$/i,'.pdf'))?.path||null;}}catch{}
+  try{const main=localStorage.getItem('notes-main-tex:'+JSON.stringify([source,project]));if(main===''){item.data.main=null;item.data.pdf=null;}else if(item.data.entries.some(e=>e.path===main&&isProjectTeX(e))){item.data.main=main;item.data.pdf=item.data.entries.find(e=>e.path===projectMainPdf(main))?.path||null;}}catch{}
   const data=item.data,latex=workspace.editor_layout==='latex';
   const statusOptions=workspace.status_options||['finished'];item.folder=project;
   const statusControl=workspace.id==='papers'?'':`<select data-project-status aria-label="Project status"><option value="automatic">${workspace.period_labels?'Automatic by folder date':workspace.status_options?'Unclassified':'Automatic activity'}</option>${statusOptions.map(s=>`<option value="${s}" ${data.status===s?'selected':''}>${libraryStatusNames[s]}</option>`).join('')}</select>`;
@@ -158,12 +158,12 @@ function renderMainTeXSelector(item){
  const options=item.data.entries.filter(entry=>!entry.directory&&isProjectTeX(entry));
  const current=item.data.main||'';
  const currentEntry=options.find(entry=>entry.path===current);
- label.textContent=currentEntry?currentEntry.path.slice(item.project.length+1):(options.length?'Select main file':'No TeX files');
+ label.textContent=currentEntry?currentEntry.path.slice(item.project.length+1):(options.length?'Select main file':'No main source');
  menu.innerHTML=options.map(entry=>{
   const rel=entry.path.slice(item.project.length+1);
   const selected=entry.path===current;
   return `<li role="option" data-value="${esc(entry.path)}" aria-selected="${selected?'true':'false'}" class="${selected?'is-selected':''}"><button type="button">${esc(rel)}</button></li>`;
- }).join('')||'<li class="project-main-picker-empty">No TeX files</li>';
+ }).join('')||'<li class="project-main-picker-empty">No main source</li>';
  paintProjectMainBadge(item);
 }
 function closeMainTeXPicker(item){
@@ -241,13 +241,13 @@ async function selectProjectFile(item,path){
  if(item.workspace.editor_layout==='latex'&&selection.source&&(
   selection.mode==='latex'||typeof item.documents.get(selection.source)?.doc?.text==='string')){
   item.documentMode=selection.mode='latex';
-  const output=item.data.main?.replace(/\.(tex|txt)$/i,'.pdf');
+  const output=projectMainPdf(item.data.main);
   selection.pdf=item.data.entries.find(entry=>entry.path===output)?.path;
   paintProjectSelection(item);
  }
  if(selection.pdf){
-  if(item.pdf&&item.pdfPath===selection.pdf){const host=layer.querySelector('.project-pdf-host');host?.querySelectorAll(':scope>.empty').forEach(node=>node.remove());const shown=host?.querySelector('.project-pdf-current');if(shown?.hidden)item.pendingPDFReading={path:selection.pdf,position:savedProjectPDFPosition(item,selection.pdf)};if(shown)shown.hidden=false;restorePendingProjectPDF(item);}
-  else{projectPDFPlaceholder(item,'Opening PDF…');try{await showProjectPDF(item,{path:selection.pdf});}catch(error){if(current===item.selectionRequest){projectNotice(item,error.message);projectPDFPlaceholder(item,'This PDF could not be opened.');}}}
+  if(item.pdf&&item.pdfPath===selection.pdf&&!selection.forceReload){const host=layer.querySelector('.project-pdf-host');host?.querySelectorAll(':scope>.empty').forEach(node=>node.remove());const shown=host?.querySelector('.project-pdf-current');if(shown?.hidden)item.pendingPDFReading={path:selection.pdf,position:savedProjectPDFPosition(item,selection.pdf)};if(shown)shown.hidden=false;restorePendingProjectPDF(item);}
+  else{projectPDFPlaceholder(item,'Opening PDF…');const entry=item.data.entries.find(e=>e.path===selection.pdf);try{await showProjectPDF(item,{path:selection.pdf,file_revision:entry?.file_revision});}catch(error){if(current===item.selectionRequest){projectNotice(item,error.message);projectPDFPlaceholder(item,'This PDF could not be opened.');}}}
  }else if(selection.mode==='latex')projectPDFPlaceholder(item,'Compile to preview this document.');
  if(current===item.selectionRequest)updateProjectBuildState(item);
 }
@@ -266,7 +266,7 @@ async function showProjectSource(item,path,current){
   const ui=await import('/static/js/content.js');
   if(current===item.selectionRequest)layer.querySelector('.project-file-toolbar').hidden=item.workspace.editor_layout==='latex'&&doc.text!==undefined&&!['.md','.json'].includes(doc.extension);
   if(doc.text!==undefined){
-   draft.editor=ui.mountContent(host,{source:doc.text,format:doc.extension==='.md'?'markdown':doc.extension==='.json'?'json':'text',extension:isProjectTeX(doc)?'tex':doc.extension.slice(1),sourceMode:item.workspace.editor_layout==='latex'||!['.md','.json','.txt'].includes(doc.extension),sourceOnly:item.workspace.editor_layout==='latex'&&!['.md','.json'].includes(doc.extension),sourceTitle:path.slice(item.project.length+1),readOnly:!doc.editable,stateKey:item.source+':'+path,recoveryContext:{capture:()=>({revision:doc.revision,saved:draft.saved}),restore:value=>{if(value?.revision){doc.revision=value.revision;draft.saved=value.saved;}}},ariaLabel:'Source editor: '+doc.name,resolveResource:(href,image)=>workspaceResourceURL(item.source,path,href,image),onInput:text=>{draft.text=text;draft.changed=text!==draft.saved;updateProjectDirty(item,draft);scheduleProjectSourceSave(item,draft);},onSave:doc.editable?text=>saveProjectSource(item,draft,doc,path,text):null,onReload:()=>refreshProjectSource(item,draft,{review:true})});
+   draft.editor=ui.mountContent(host,{source:doc.text,format:doc.extension==='.md'?'markdown':doc.extension==='.json'?'json':'text',extension:isProjectTeX(doc)?(doc.extension==='.typ'?'typ':'tex'):doc.extension.slice(1),sourceMode:item.workspace.editor_layout==='latex'||!['.md','.json','.txt'].includes(doc.extension),sourceOnly:item.workspace.editor_layout==='latex'&&!['.md','.json'].includes(doc.extension),sourceTitle:path.slice(item.project.length+1),readOnly:!doc.editable,stateKey:item.source+':'+path,recoveryContext:{capture:()=>({revision:doc.revision,saved:draft.saved}),restore:value=>{if(value?.revision){doc.revision=value.revision;draft.saved=value.saved;}}},ariaLabel:'Source editor: '+doc.name,resolveResource:(href,image)=>workspaceResourceURL(item.source,path,href,image),onInput:text=>{draft.text=text;draft.changed=text!==draft.saved;updateProjectDirty(item,draft);scheduleProjectSourceSave(item,draft);},onSave:doc.editable?text=>saveProjectSource(item,draft,doc,path,text):null,onReload:()=>refreshProjectSource(item,draft,{review:true})});
    startProjectSourceSync(item,draft);
   }else if(doc.extension==='.pdf')draft.reader=ui.mountPDF(host,{pages:doc.pages,title:doc.name,stateKey:item.source+':'+path,url:workspaceURL('file',item.source,path)});
   else if(['.png','.jpg','.jpeg','.svg'].includes(doc.extension)){host.innerHTML=`<div class="project-image"><img src="${esc(workspaceURL('image',item.source,path))}" alt="${esc(doc.name)}"></div>`;}
@@ -423,6 +423,13 @@ async function discardProjectFile(item){
  const draft=item.documents.get(item.activeSource||item.selected);if(!draft||!draft.changed||draft.handoff)return;
  draft.editor?.destroy();draft.host.remove();item.documents.delete(draft.path);draft.changed=false;updateProjectDirty(item,draft);await selectProjectFile(item,item.selected||draft.path);
 }
+function projectPDFURL(item,pdf){
+ if(pdf.build)return libraryURL('build/file',item.source,item.project,{build:pdf.build});
+ const base=workspaceURL('file',item.source,pdf.path);
+ // Bust HTTP / PDF.js caches after compile: same path would otherwise keep the old bytes.
+ const stamp=pdf.pdf_sha256||pdf.file_revision||pdf.v;
+ return stamp?`${base}&v=${encodeURIComponent(stamp)}`:base;
+}
 async function showProjectPDF(item,pdf){
  rememberProjectPDF(item);
  const request=++item.pdfRequest,host=item.layer.querySelector('.project-pdf-host');
@@ -432,7 +439,7 @@ async function showProjectPDF(item,pdf){
   const ui=await import('/static/js/content.js');let pages=pdf.pages;
   if(pdf.path&&!pages){const doc=await api(libraryURL('project/document',item.source,item.project,{path:pdf.path}));pages=doc.pages;}
   if(request!==item.pdfRequest){staged.remove();return;}
-  reader=ui.mountPDF(staged,{pages,title:pdf.path?.split('/').at(-1)||'Compiled document',stateKey:item.source+':'+(pdf.path||item.project)+':pdf',url:pdf.build?libraryURL('build/file',item.source,item.project,{build:pdf.build}):workspaceURL('file',item.source,pdf.path)});
+  reader=ui.mountPDF(staged,{pages,title:pdf.path?.split('/').at(-1)||'Compiled document',stateKey:item.source+':'+(pdf.path||item.project)+':pdf',url:projectPDFURL(item,pdf)});
   await reader.ready;
   if(request!==item.pdfRequest){reader.destroy();staged.remove();return;}
   // Take the latest position while the previous PDF is still visible: the
@@ -452,7 +459,7 @@ async function showProjectPDF(item,pdf){
    if(Number.isFinite(zoom)&&zoom>0)reader.setZoom?.(zoom/100);
    if(Number.isFinite(page)&&page>0)reader.goToPage?.(page);
   }
-  item.pdf=reader;item.pdfPath=pdf.path||null;item.pdfHash=pdf.pdf_sha256||null;
+  item.pdf=reader;item.pdfPath=pdf.path||null;item.pdfHash=pdf.pdf_sha256||pdf.file_revision||null;
   if(pdf.sourceSerial===undefined||pdf.sourceSerial===(item.sourceRevisionSerial||0))item.sourceSavedSincePreview=false;
   updateProjectBuildState(item);rememberProjectEditor(item);
  }catch(error){reader?.destroy();staged.remove();throw error;}

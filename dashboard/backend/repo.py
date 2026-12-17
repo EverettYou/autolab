@@ -69,7 +69,7 @@ LANGUAGES = {
     ".bash": "shell", ".zsh": "shell", ".js": "javascript", ".mjs": "javascript", ".ts": "typescript",
     ".json": "json", ".jsonl": "json", ".ipynb": "json", ".yaml": "yaml", ".yml": "yaml",
     ".toml": "toml", ".ini": "ini", ".cfg": "ini", ".md": "markdown", ".markdown": "markdown",
-    ".tex": "latex", ".bib": "bibtex", ".c": "c", ".h": "c", ".cc": "cpp", ".cpp": "cpp",
+    ".tex": "latex", ".typ": "typst", ".bib": "bibtex", ".c": "c", ".h": "c", ".cc": "cpp", ".cpp": "cpp",
     ".hpp": "cpp", ".cu": "cuda", ".css": "css", ".html": "html", ".htm": "html", ".xml": "xml",
     ".csv": "csv", ".tsv": "tsv", ".txt": "text", ".log": "text", ".out": "text", ".err": "text",
     ".rst": "rst", ".sql": "sql", ".r": "r", ".jl": "julia", ".rs": "rust", ".go": "go",

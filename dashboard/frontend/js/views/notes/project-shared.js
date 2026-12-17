@@ -34,7 +34,9 @@ function filesToData(files) {
   })));
 }
 
-const isProjectTeX = entry => Boolean(entry?.path && /(?:\.tex|\/main\.txt)$/i.test(entry.path));
+const isProjectTeX = entry => Boolean(entry?.path && /(?:\.(?:tex|typ)|\/main\.txt)$/i.test(entry.path));
+const isProjectTypst = entry => Boolean(entry?.path && /\.typ$/i.test(entry.path));
+const projectMainPdf = main => (main || '').replace(/\.(tex|typ|txt)$/i, '.pdf');
 const ProjectUI={layers:new Map(),lists:new Map(),request:0};
 const libraryStatusNames={active:'Active',inactive:'Inactive',finished:'Finished',planning:'Planning',archived:'Archived',unknown:'Unclassified'};
 const libraryStatusTone={active:'info',inactive:'muted',finished:'done',planning:'warn',archived:'muted',unknown:'muted'};
@@ -67,7 +69,7 @@ export {
   icon, renderWorkspace, syncDashboardVisibility, NotesBrowsing,
   esc, toast, modal, api, $, params, S, W, workspaceURL, workspaceResourceURL, workspaceDate,
   positionDashboard, workspaceContent, DataTables, SearchFields, ActionMenu, SplitPanes, DraftRecovery,
-  filesToData, isProjectTeX, ProjectUI, libraryStatusNames, libraryStatusTone, libraryColumnDirection,
+  filesToData, isProjectTeX, isProjectTypst, projectMainPdf, ProjectUI, libraryStatusNames, libraryStatusTone, libraryColumnDirection,
   projectPreferences, saveProjectPreferences, libraryBadge, libraryURL, libraryError,
   invalidateProjectList, readProjectList, projectListCurrent,
 };

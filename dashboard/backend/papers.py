@@ -1,4 +1,4 @@
-"""Notes project list, files and LaTeX compile API for this repository."""
+"""Notes project list, files and LaTeX/Typst compile API for this repository."""
 from base64 import b64decode
 from datetime import datetime, timezone
 from hashlib import sha256
@@ -15,14 +15,15 @@ from . import catalog
 from .catalog import FILE_LIMIT
 from .notes import (
     BuildCancelled, NoteConflict, compile_note, project_directory, project_file,
-    projects, read_note, save_note, snapshot,
+    projects, read_note, save_note, snapshot, source_kind,
 )
 from .storage import atomic_write
 
 SOURCE = 'lab-notes'
-TEXT = {'.txt', '.bib', '.tex', '.py', '.json', '.md'}
-PATH_TYPES = TEXT | {'.png', '.svg', '.pdf'}
+TEXT = {'.txt', '.bib', '.tex', '.typ', '.py', '.json', '.md'}
+PATH_TYPES = TEXT | {'.png', '.svg', '.pdf', '.jpg', '.jpeg', '.gif', '.webp'}
 NAME_OK = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._ -]{0,254}$')
+MAIN_SOURCES = frozenset({'main.tex', 'main.typ', 'main.txt'})
 jobs = {}
 jobs_lock = Lock()
 STATUS_FILE = '.project-status.json'
@@ -81,17 +82,18 @@ def project_status(folder):
 def details(project):
     folder = project_directory(project)
     entries = []
-    for item in sorted(folder.iterdir(), key=lambda path: path.name.casefold()):
-        if item.name.startswith('.'):
-            continue
-        if project_file(item) and item.suffix.lower() in PATH_TYPES:
-            entries.append(file_entry(item))
-        if item.is_dir() and not item.is_symlink() and item.resolve() == item:
-            entries.append(file_entry(item, directory=True))
-            if item.name == 'figures':
-                entries.extend(file_entry(asset) for asset in sorted(item.iterdir())
-                               if project_file(asset) and not asset.name.startswith('.')
-                               and asset.suffix.lower() in PATH_TYPES)
+
+    def walk(directory):
+        for item in sorted(directory.iterdir(), key=lambda path: path.name.casefold()):
+            if item.name.startswith('.'):
+                continue
+            if item.is_dir() and not item.is_symlink() and item.resolve() == item:
+                entries.append(file_entry(item, directory=True))
+                walk(item)
+            elif project_file(item) and item.suffix.lower() in PATH_TYPES:
+                entries.append(file_entry(item))
+
+    walk(folder)
     from .notes import source_path
     main, pdf = source_path(folder), folder / 'main.pdf'
     status, label_revision = project_status(folder)
@@ -112,8 +114,7 @@ def file_path(raw, project=None):
         raise FileNotFoundError(raw)
     folder = project_directory(owner)
     candidate = folder.joinpath(*path.parts[1:])
-    if (len(path.parts) > 2 and (len(path.parts) != 3 or path.parts[1] != 'figures')
-            or not project_file(candidate) or candidate.resolve() != candidate
+    if (not project_file(candidate) or candidate.resolve() != candidate
             or candidate.suffix.lower() not in PATH_TYPES or candidate.stat().st_size > FILE_LIMIT):
         raise FileNotFoundError(raw)
     return candidate
@@ -124,7 +125,7 @@ def document(project, raw, metadata=False):
     out = file_entry(candidate)
     out['editable'] = (
         candidate.parent == project_directory(project)
-        and candidate.name in {'main.tex', 'main.txt'}
+        and candidate.name in MAIN_SOURCES
     )
     out['editor_sync'] = False
     if candidate.suffix.lower() in TEXT:
@@ -235,7 +236,7 @@ def mutate_path(project, raw, action, *, name=None, revision=None):
     if revision and revision != file_revision(candidate):
         raise NoteConflict('File changed on disk. Reload before renaming or deleting.')
     if action == 'delete':
-        if candidate.name in {'main.tex', 'main.txt', 'main.pdf'}:
+        if candidate.name in MAIN_SOURCES | {'main.pdf'}:
             raise ValueError('The main manuscript files cannot be deleted here.')
         candidate.unlink()
         return {'ok': True}
@@ -257,7 +258,8 @@ def selected_source(project, raw):
     if source is None:
         raise FileNotFoundError(raw)
     expected = f'{project}/{source.name}'
-    if raw not in {expected, f'{project}/main.tex', f'{project}/main.txt'}:
+    aliases = {expected, *(f'{project}/{name}' for name in MAIN_SOURCES)}
+    if raw not in aliases:
         raise FileNotFoundError(raw)
     return read_note(project)
 
@@ -271,23 +273,38 @@ def job_payload(job):
 
 def build(project, main):
     revision = selected_source(project, main)['revision']
+    from .notes import latexmk_pdf_mode, source_path
+    kind = source_kind(source_path(project_directory(project))) or 'latex'
+    if kind == 'typst':
+        detail = 'Compiling with Typst'
+    else:
+        try:
+            _, engine_label = latexmk_pdf_mode()
+        except ValueError:
+            engine_label = 'LaTeX'
+        detail = f'Compiling with {engine_label}'
     with jobs_lock:
         if any(job['state'] == 'running' for job in jobs.values()):
             raise NoteConflict('A note compile is already running.')
         for key in [key for key, value in jobs.items() if value['project'] == project]:
             del jobs[key]
         job = {'job': uuid4().hex, 'project': project, 'main': main,
-               'state': 'running', 'detail': 'Compiling with XeLaTeX',
+               'state': 'running', 'detail': detail,
                'started': monotonic(), 'cancel': Event(), 'log': '', 'result': None}
         jobs[job['job']] = job
 
     def run():
         try:
             result = compile_note(project, revision, job['cancel'])
+            engine = result.get('engine') or ('Typst' if kind == 'typst' else 'LaTeX')
             final = {'state': 'succeeded' if result['ok'] else 'failed',
                      'log': result.get('log', ''),
-                     'detail': 'Compiled' if result['ok'] else 'Compilation failed',
-                     'result': {'main': main, 'path': result['path'].removeprefix('notes/')}
+                     'detail': f'Compiled with {engine}' if result['ok'] else f'Compilation failed ({engine})',
+                     'result': {'main': main, 'path': result['path'].removeprefix('notes/'),
+                                'kind': result.get('kind') or kind,
+                                'pdf_sha256': result.get('pdf_sha256'),
+                                'file_revision': result.get('file_revision'),
+                                'engine': engine}
                      if result['ok'] else None}
         except BuildCancelled as error:
             final = {'state': 'cancelled', 'detail': str(error)}
@@ -315,6 +332,10 @@ def build_status(project, job_id, stop=False):
 def synchronize(project, main, query):
     source = selected_source(project, main)
     project_dir = project_directory(project)
+    from .notes import source_path
+    if source_kind(source_path(project_dir)) == 'typst':
+        # Typst builds do not emit SyncTeX; the UI falls back to text matching.
+        return {'available': False}
     cache = project_dir / '.build'
     revision = cache / 'synctex-revision'
     program = shutil.which('synctex') or '/Library/TeX/texbin/synctex'
