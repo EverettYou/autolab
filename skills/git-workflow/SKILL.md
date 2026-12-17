@@ -110,6 +110,30 @@ Forbidden:
   that `runtime-env` describes.
 - Asking the researcher how to land, which branch to use, or whether they want to commit a baseline
   themselves first — instead, land boldly as above.
+- **Destructive Git recovery as a first move.** Do not run `git restore --source=HEAD`,
+  `git reset --hard`, `git checkout HEAD -- <path>`, or `git clean -fd` while diagnosing
+  staged/untracked new paths. Landing only through `land.sh` does **not** authorize those.
+- Blind multi-command Git piles. Do not batch speculative `restore` / `reset` / `checkout-index`
+  / `sparse-checkout` in one shell. Read `git status --short` (and `ls` if needed) **before**
+  the next mutating Git command.
+
+### Path bring-over (other branch / commit → current branch)
+
+When integrating selected paths from another ref (for example `origin/research/auto-…` or a
+pinned commit) **without** merging that whole branch:
+
+1. `git status --short` first. Note which target paths are untracked, staged-new, or already on
+   `HEAD`.
+2. Bring content with an explicit source that **has** the paths, for example
+   `git checkout <ref> -- path1 path2` (or `git restore --source=<ref> --worktree --staged -- path…`
+   only when `<ref>` is that donor commit/branch — **never** `HEAD` if `HEAD` lacks the path).
+3. Confirm on disk (`test -f …` / `ls`) and that `git status --short` shows the intended `A`/`M`
+   set — and nothing else you must not land.
+4. `run_guards.sh land`, then `land.sh --paths …` for **only** those paths.
+
+**Critical:** `git restore --source=HEAD -- <new-path>` on a path that is **not** in `HEAD`
+rewrites the worktree and index to “absent” and **deletes** a just-checked-out tree. That is
+the opposite of “force index → worktree.” Index→worktree does not use `--source=HEAD`.
 
 ## Landing procedure
 
@@ -209,6 +233,8 @@ if auth is down). Stop thinking about `main` after that.
 | `land.sh: detached HEAD` | No branch checked out | Check out the working branch first |
 | Tempted to create a branch from an old record | Branch sprawl or a wrong name | Land from `main` and let `land.sh` pick the name |
 | Tempted to ask who should commit a dirty `main` / reorganization | Hesitating instead of landing | Land boldly: baseline paths then tick paths on `research/auto-<date>` via `land.sh` |
+| Just-checked-out new lab or paper paths vanished after `git restore` | Used `--source=HEAD` while path not on `HEAD` | Stop. Re-check out from the **donor** ref (`git checkout <ref> -- path`); do not restore from `HEAD` |
+| Unsure whether worktree still has brought-over files | Diagnosing without looking | Run `git status --short` and `ls` alone first; only then choose the next Git command |
 
 Restoring an SSH agent (human side, SSH remotes only), on the local machine: `eval "$(ssh-agent -s)"`,
 then `ssh-add ~/.ssh/id_ed25519`, make sure `ForwardAgent yes` is set in the SSH config, and reconnect
